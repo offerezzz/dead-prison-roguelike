@@ -1,7 +1,4 @@
-// DEAD PRISON — 3 Distinct Multi-Tier 2D Metroidvania Biome Maps (with exact floor-grounded props & fog-of-war grid)
-// Biome 1: Высокая Цитадель (High Castle) -> Boss 1: Смотритель Бездны
-// Biome 2: Ядовитые Стоки (Toxic Sewers)  -> Boss 2: Чумной Алхимик
-// Biome 3: Часовая Башня (Clock Tower)    -> Boss 3: Хранитель Времени
+// DEAD PRISON — 3 Distinct Multi-Tier 2D Metroidvania Biome Maps (populated with all 9 Gothicvania Mobs)
 
 window.DP_LEVEL_GEN = {
   TILE: 32,
@@ -13,7 +10,7 @@ window.DP_LEVEL_GEN = {
     const ROWS = 56;
 
     const grid = Array.from({ length: ROWS }, () => new Uint8Array(COLS).fill(1));
-    const explored = new Uint8Array(COLS * ROWS); // strict 0 = hidden fog-of-war!
+    const explored = new Uint8Array(COLS * ROWS);
     const rooms = [];
     const platforms = [];
     const spikes = [];
@@ -38,7 +35,6 @@ window.DP_LEVEL_GEN = {
         platforms.push({ x: x * T + T / 2, y: ty * T + 8 });
       }
       if (candles) {
-        // Exact top surface of wooden platform is ty * T (with bottom-center origin 0.5, 1)
         torches.push({ x: (tx + 0.8) * T, y: ty * T });
         if (len >= 5) torches.push({ x: (tx + len - 0.8) * T, y: ty * T });
       }
@@ -56,9 +52,7 @@ window.DP_LEVEL_GEN = {
     let spawn, merchant, altar, bossGateX, bossGateY, bossArenaStartX, bossArenaMinY, bossArenaMaxY, bossSpawn, portalPos;
 
     if (bIdx === 1) {
-      // =========================================================================
-      // BIOME 1: ВЫСОКАЯ ЦИТАДЕЛЬ (3-Tier Castle Wings + Lower-East Throne)
-      // =========================================================================
+      // BIOME 1: ТЮРЕМНЫЕ КАМЕРЫ
       carve(4, 22, 16, 10, { id: 'start', name: 'Зал Пробуждения', type: 'start' });
       addWoodRow(10, 28, 5, true);
       props.push(
@@ -77,7 +71,7 @@ window.DP_LEVEL_GEN = {
 
       carve(5, 8, 15, 8, { id: 'treasure_nw', name: 'Верхняя Сокровищница', type: 'treasure' });
       addWoodRow(8, 13, 5, true);
-      chests.push({ x: 7 * T, y: 16 * T, tier: 'rare' }); // Exact floor Y = 16*T!
+      chests.push({ x: 7 * T, y: 16 * T, tier: 'rare' });
       props.push({ x: 10 * T, y: 16 * T, type: 'crate' }, { x: 11.2 * T, y: 16 * T, type: 'barrel' }, { x: 13 * T, y: 10 * T, type: 'banner' });
       enemies.push({ x: 14 * T, y: 14.5 * T, type: 'knight' });
 
@@ -95,7 +89,7 @@ window.DP_LEVEL_GEN = {
         { x: 42 * T, y: 18 * T, type: 'statue' }
       );
       enemies.push(
-        { x: 31 * T, y: 16.5 * T, type: 'zombie' },
+        { x: 31 * T, y: 16.5 * T, type: 'goblin' },
         { x: 40 * T, y: 9.5 * T, type: 'archer' },
         { x: 48 * T, y: 12.5 * T, type: 'gargoyle' }
       );
@@ -108,14 +102,16 @@ window.DP_LEVEL_GEN = {
       props.push({ x: 31 * T, y: 25 * T, type: 'banner' }, { x: 45 * T, y: 25 * T, type: 'banner' }, { x: 51 * T, y: 33 * T, type: 'barrel' });
       enemies.push(
         { x: 30 * T, y: 31.5 * T, type: 'zombie' },
-        { x: 41 * T, y: 25.5 * T, type: 'archer' },
-        { x: 49 * T, y: 31.5 * T, type: 'knight' }
+        { x: 33 * T, y: 31.8 * T, type: 'rat' },
+        { x: 41 * T, y: 25.5 * T, type: 'goblin' },
+        { x: 49 * T, y: 31.5 * T, type: 'barbarian' }
       );
 
       carve(6, 40, 14, 9, { id: 'crypt_secret', name: 'Склеп Оружия', type: 'treasure' });
-      chests.push({ x: 9 * T, y: 49 * T, tier: 'weapon' }); // Exact floor Y = 49*T!
+      chests.push({ x: 9 * T, y: 49 * T, tier: 'weapon' });
       props.push({ x: 12 * T, y: 49 * T, type: 'statue' }, { x: 14 * T, y: 49 * T, type: 'crate' });
       torches.push({ x: 7.5 * T, y: 49 * T, blue: true }, { x: 15.5 * T, y: 49 * T, blue: true });
+      enemies.push({ x: 14 * T, y: 48 * T, type: 'rat' });
 
       carve(25, 39, 30, 11, { id: 'lower_crypt', name: 'Нижние Казематы', type: 'hall' });
       addWoodRow(28, 46, 6, true);
@@ -124,7 +120,7 @@ window.DP_LEVEL_GEN = {
       for (let sx = 41; sx <= 44; sx++) spikes.push({ x: sx * T + T / 2, y: 49 * T + T / 2, orient: 'floor' });
       props.push({ x: 30 * T, y: 41.5 * T, type: 'banner' }, { x: 35 * T, y: 50 * T, type: 'statue' }, { x: 50 * T, y: 50 * T, type: 'barrel' });
       enemies.push(
-        { x: 32 * T, y: 48.5 * T, type: 'zombie' },
+        { x: 32 * T, y: 48.5 * T, type: 'rat' },
         { x: 41 * T, y: 41.5 * T, type: 'executioner' },
         { x: 50 * T, y: 44.5 * T, type: 'archer' }
       );
@@ -144,11 +140,11 @@ window.DP_LEVEL_GEN = {
       addWoodRow(64, 31, 5, true);
       addWoodRow(73, 31, 5, true);
       addWoodRow(68, 27, 6, true);
-      chests.push({ x: 71 * T, y: 27 * T, tier: 'rare' }); // Exact platform top Y = 27*T!
+      chests.push({ x: 71 * T, y: 27 * T, tier: 'rare' });
       props.push({ x: 66 * T, y: 26 * T, type: 'banner' }, { x: 76 * T, y: 26 * T, type: 'banner' });
       enemies.push(
-        { x: 71 * T, y: 33.5 * T, type: 'executioner' },
-        { x: 76 * T, y: 29.5 * T, type: 'archer' },
+        { x: 71 * T, y: 33.5 * T, type: 'paladin' },
+        { x: 76 * T, y: 29.5 * T, type: 'goblin' },
         { x: 66 * T, y: 29.5 * T, type: 'gargoyle' }
       );
 
@@ -170,22 +166,18 @@ window.DP_LEVEL_GEN = {
       portalPos = { x: 108 * T, y: 49 * T };
 
     } else if (bIdx === 2) {
-      // =========================================================================
-      // BIOME 2: ЯДОВИТЫЕ СТОКИ (Deep Sluices, Acid Canals & Upper-East Boss Lab)
-      // =========================================================================
-      carve(4, 8, 16, 10, { id: 'start', name: 'Вход в Стоки', type: 'start' });
+      // BIOME 2: ЗАКАТНЫЙ СОБОР
+      carve(4, 8, 16, 10, { id: 'start', name: 'Вход в Собор', type: 'start' });
       addWoodRow(9, 14, 5, true);
       props.push({ x: 6.5 * T, y: 18 * T, type: 'barrel' }, { x: 15 * T, y: 18 * T, type: 'crate' });
       torches.push({ x: 8 * T, y: 18 * T, blue: true }, { x: 16 * T, y: 18 * T, blue: true });
       spawn = { x: 7 * T, y: 16.5 * T };
 
-      // West Deep Sluice Shaft
-      carve(19, 8, 6, 40, { id: 'sluice_w', name: 'Западный Шлюз', type: 'shaft' });
+      carve(19, 8, 6, 40, { id: 'sluice_w', name: 'Западная Колокольня', type: 'shaft' });
       addShaftLedges(19, 10, 48, 6);
       for (let sy = 20; sy <= 26; sy++) spikes.push({ x: 19 * T + 8, y: sy * T + T / 2, orient: 'wall_left' });
 
-      // Deep Underground Sewer Canal (Lower)
-      carve(25, 38, 42, 11, { id: 'canal_low', name: 'Ядовитый Коллектор', type: 'hall' });
+      carve(25, 38, 42, 11, { id: 'canal_low', name: 'Нижний Неф', type: 'hall' });
       addWoodRow(28, 45, 6, true);
       addWoodRow(38, 42, 7, true);
       addWoodRow(49, 45, 7, true);
@@ -194,45 +186,40 @@ window.DP_LEVEL_GEN = {
       for (let sx = 54; sx <= 57; sx++) spikes.push({ x: sx * T + T / 2, y: 48 * T + T / 2, orient: 'floor' });
       props.push({ x: 30 * T, y: 49 * T, type: 'barrel' }, { x: 46 * T, y: 49 * T, type: 'statue' }, { x: 62 * T, y: 49 * T, type: 'crate' });
       enemies.push(
-        { x: 31 * T, y: 47.5 * T, type: 'zombie' },
-        { x: 41 * T, y: 40.5 * T, type: 'archer' },
-        { x: 52 * T, y: 43.5 * T, type: 'knight' },
+        { x: 31 * T, y: 47.8 * T, type: 'rat' },
+        { x: 41 * T, y: 40.5 * T, type: 'goblin' },
+        { x: 52 * T, y: 43.5 * T, type: 'barbarian' },
         { x: 61 * T, y: 40.5 * T, type: 'gargoyle' }
       );
 
-      // Middle Alchemy Cistern + Treasure Vault
-      carve(25, 22, 26, 11, { id: 'cistern_mid', name: 'Цистерна Чумы', type: 'hall' });
+      carve(25, 22, 26, 11, { id: 'cistern_mid', name: 'Зал Инквизиции', type: 'hall' });
       addWoodRow(28, 29, 6, true);
       addWoodRow(37, 26, 6, true);
       chests.push({ x: 40 * T, y: 26 * T, tier: 'weapon' });
       enemies.push(
-        { x: 33 * T, y: 31.5 * T, type: 'executioner' },
+        { x: 33 * T, y: 31.5 * T, type: 'paladin' },
         { x: 45 * T, y: 31.5 * T, type: 'archer' }
       );
 
-      // Lower-West Secret Vault
-      carve(6, 39, 13, 9, { id: 'sewer_vault', name: 'Затопленный Тайник', type: 'treasure' });
+      carve(6, 39, 13, 9, { id: 'sewer_vault', name: 'Тайная Ризница', type: 'treasure' });
       chests.push({ x: 9 * T, y: 48 * T, tier: 'rare' });
       torches.push({ x: 8 * T, y: 48 * T, blue: true }, { x: 14 * T, y: 48 * T, blue: true });
+      enemies.push({ x: 13 * T, y: 47 * T, type: 'goblin' });
 
-      // Central Rising Pipe Shaft
-      carve(50, 10, 6, 39, { id: 'pipe_c', name: 'Центральный Сток', type: 'shaft' });
+      carve(50, 10, 6, 39, { id: 'pipe_c', name: 'Центральный Шпиль', type: 'shaft' });
       addShaftLedges(50, 12, 48, 6);
       enemies.push({ x: 53 * T, y: 25 * T, type: 'gargoyle' });
 
-      // Sanctuary in Lower-East
       carve(67, 36, 18, 12, { id: 'shop', name: 'Убежище Беглеца', type: 'shop' });
       merchant = { x: 72 * T, y: 48 * T };
       altar = { x: 79 * T, y: 48 * T };
       props.push({ x: 69.5 * T, y: 48 * T, type: 'barrel' }, { x: 82 * T, y: 48 * T, type: 'crate' });
       torches.push({ x: 70 * T, y: 48 * T, blue: true }, { x: 76 * T, y: 48 * T, blue: true });
 
-      // East Climb Shaft to Upper Boss Laboratory
       carve(78, 10, 6, 38, { id: 'shaft_e', name: 'Подъём в Лабораторию', type: 'shaft' });
       addShaftLedges(78, 12, 47, 6);
       for (let sy = 22; sy <= 28; sy++) spikes.push({ x: 83 * T + 24, y: sy * T + T / 2, orient: 'wall_right' });
 
-      // Upper-East Plague Alchemist Arena
       bossGateX = 84 * T + 16;
       bossGateY = 21.5 * T;
       bossArenaStartX = bossGateX + 48;
@@ -248,23 +235,19 @@ window.DP_LEVEL_GEN = {
       portalPos = { x: 108 * T, y: 24 * T };
 
     } else {
-      // =========================================================================
-      // BIOME 3: ЧАСОВАЯ БАШНЯ (Vertical Spire Ascent to Time Keeper Summit!)
-      // =========================================================================
-      carve(6, 40, 20, 10, { id: 'start', name: 'Подножие Башни', type: 'start' });
+      // BIOME 3: ПРОКЛЯТЫЙ ЛЕС
+      carve(6, 40, 20, 10, { id: 'start', name: 'Опушка Проклятых', type: 'start' });
       addWoodRow(12, 46, 6, true);
       props.push({ x: 9 * T, y: 50 * T, type: 'statue' }, { x: 20 * T, y: 50 * T, type: 'barrel' }, { x: 15 * T, y: 42 * T, type: 'banner' });
       torches.push({ x: 10 * T, y: 50 * T }, { x: 18 * T, y: 50 * T, blue: true });
       spawn = { x: 9 * T, y: 48.5 * T };
 
-      // Grand Clockwork Ascent Shaft 1
-      carve(25, 22, 7, 28, { id: 'tower_w', name: 'Западный Механизм', type: 'shaft' });
+      carve(25, 22, 7, 28, { id: 'tower_w', name: 'Западный Обрыв', type: 'shaft' });
       addShaftLedges(25, 24, 50, 7);
       for (let sy = 31; sy <= 37; sy++) spikes.push({ x: 25 * T + 8, y: sy * T + T / 2, orient: 'wall_left' });
       enemies.push({ x: 28 * T, y: 34 * T, type: 'gargoyle' });
 
-      // Mid-Tower Pendulum Hall
-      carve(32, 24, 34, 12, { id: 'pendulum', name: 'Зал Маятников', type: 'hall' });
+      carve(32, 24, 34, 12, { id: 'pendulum', name: 'Руины Кладбища', type: 'hall' });
       addWoodRow(35, 32, 6, true);
       addWoodRow(45, 29, 7, true);
       addWoodRow(56, 32, 6, true);
@@ -272,36 +255,32 @@ window.DP_LEVEL_GEN = {
       chests.push({ x: 48 * T, y: 29 * T, tier: 'weapon' });
       props.push({ x: 38 * T, y: 26 * T, type: 'banner' }, { x: 54 * T, y: 26 * T, type: 'banner' }, { x: 60 * T, y: 36 * T, type: 'statue' });
       enemies.push(
-        { x: 37 * T, y: 34.5 * T, type: 'knight' },
-        { x: 48 * T, y: 27.5 * T, type: 'archer' },
-        { x: 58 * T, y: 34.5 * T, type: 'executioner' }
+        { x: 37 * T, y: 34.5 * T, type: 'barbarian' },
+        { x: 48 * T, y: 27.5 * T, type: 'goblin' },
+        { x: 58 * T, y: 34.5 * T, type: 'paladin' }
       );
 
-      // Lower-Right Armory Vault
-      carve(32, 40, 26, 10, { id: 'armory', name: 'Часовая Оружейная', type: 'treasure' });
+      carve(32, 40, 26, 10, { id: 'armory', name: 'Гробница Героев', type: 'treasure' });
       addWoodRow(38, 46, 6, true);
       chests.push({ x: 54 * T, y: 50 * T, tier: 'rare' });
-      enemies.push({ x: 46 * T, y: 48.5 * T, type: 'knight' }, { x: 41 * T, y: 44.5 * T, type: 'archer' });
+      enemies.push({ x: 46 * T, y: 48.5 * T, type: 'executioner' }, { x: 41 * T, y: 44.5 * T, type: 'archer' }, { x: 36 * T, y: 48.8 * T, type: 'rat' });
 
-      // Central Belfry Shaft (Mid -> Upper Summit)
-      carve(65, 8, 7, 30, { id: 'belfry', name: 'Колокольный Пролёт', type: 'shaft' });
+      carve(65, 8, 7, 30, { id: 'belfry', name: 'Подъём к Вершине', type: 'shaft' });
       addShaftLedges(65, 10, 38, 7);
       enemies.push({ x: 68 * T, y: 18 * T, type: 'gargoyle' });
 
-      // Upper-West Sanctuary (Merchant & Altar before final Boss!)
       carve(42, 8, 23, 10, { id: 'shop', name: 'Покои Часовщика', type: 'shop' });
       merchant = { x: 50 * T, y: 18 * T };
       altar = { x: 58 * T, y: 18 * T };
       props.push({ x: 46 * T, y: 18 * T, type: 'statue' }, { x: 54 * T, y: 10.5 * T, type: 'banner' });
       torches.push({ x: 48 * T, y: 18 * T }, { x: 56 * T, y: 18 * T, blue: true });
 
-      // Final Boss Arena: Clock Tower Summit (Upper-East!)
       bossGateX = 72 * T + 16;
       bossGateY = 17.5 * T;
       bossArenaStartX = bossGateX + 48;
       bossArenaMinY = 6 * T;
       bossArenaMaxY = 21 * T;
-      carve(72, 6, 36, 14, { id: 'boss', name: 'Вершина Часовой Башни', type: 'boss' });
+      carve(72, 6, 36, 14, { id: 'boss', name: 'Алтарь Времени', type: 'boss' });
       addWoodRow(77, 16, 6, true);
       addWoodRow(96, 16, 6, true);
       addWoodRow(86, 12, 7, true);
@@ -316,9 +295,6 @@ window.DP_LEVEL_GEN = {
       portalPos = { x: 104 * T, y: 20 * T };
     }
 
-    // =========================================================================
-    // OPTIMIZED SOLID TILE EXTRACTION
-    // =========================================================================
     const solidEdges = [];
     const solidFills = [];
     const isAir = (tx, ty) => (tx >= 0 && ty >= 0 && tx < COLS && ty < ROWS && grid[ty][tx] === 0);

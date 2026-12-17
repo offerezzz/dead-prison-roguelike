@@ -1,5 +1,5 @@
-// DEAD PRISON — Core Phaser 3.80+ 3-Biome / 3-Boss Action-Platformer Engine
-// Loads real hand-drawn Gothicvania pixel-art spritesheets & backgrounds from GitHub via jsDelivr CDN
+// DEAD PRISON — Core Phaser 3.80+ 3-Biome / 9-Mob / 3-Boss Engine
+// Clean Hooded Hero (no trailing red scarf), real GitHub Gothicvania tiles & mobs, enemy bouncing bombs
 
 window.DP_PENDING_START = { started: false, hardcore: false };
 
@@ -59,11 +59,9 @@ class GameScene extends Phaser.Scene {
     this.input.addPointer(3);
     if (this.input.mouse) this.input.mouse.disableContextMenu();
 
-    // Generate procedural base & fallback tiles/props once
     if (!this.textures.exists('hero_idle_0')) {
       window.DP_SPRITES.generateAll(this);
     }
-    // Apply real hand-drawn GitHub pixel-art spritesheets & backgrounds on top!
     if (window.DP_ASSETS && !window.DP_ASSETS._applied) {
       window.DP_ASSETS.applyToTextures(this);
       window.DP_ASSETS._applied = true;
@@ -75,7 +73,6 @@ class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.physics.world.gravity.y = window.DP_DATA.PHYSICS.GRAVITY;
 
-    // 3-LAYER BIOME-SPECIFIC PARALLAX (centered so camera zoom never clips edges)
     const camW = Math.max(320, this.scale.width);
     const camH = Math.max(240, this.scale.height);
     this.bg1 = this.add.tileSprite(camW / 2, camH / 2, camW, camH, `bg1_b${this.biomeIndex}`)
@@ -99,12 +96,12 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Lightweight solid fills (biome-colored)
+    // Solid interior rock fills
     const solidBg = this.add.graphics().setDepth(4);
     solidBg.fillStyle(bInfo.fillColor, 1);
     this.level.solidFills.forEach((f) => solidBg.fillRect(f.x, f.y, f.w, f.h));
 
-    // Biome-specific high-detail 32x32 edge masonry
+    // Real Gothicvania hand-drawn stone brick & top ledge tiles
     this.solidGroup = this.physics.add.staticGroup();
     const stoneKey = `tile_stone_b${this.biomeIndex}`;
     const topKey = `tile_top_b${this.biomeIndex}`;
@@ -112,7 +109,7 @@ class GameScene extends Phaser.Scene {
       this.solidGroup.create(s.x, s.y, s.topRim ? topKey : stoneKey).setDepth(4);
     });
 
-    // Golden-oak one-way ledge platforms
+    // One-way wooden platforms
     this.platformGroup = this.physics.add.staticGroup();
     this.level.platforms.forEach((p) => {
       const plat = this.platformGroup.create(p.x, p.y, 'tile_wood_plat').setDepth(4);
@@ -121,7 +118,7 @@ class GameScene extends Phaser.Scene {
       plat.body.checkCollision.right = false;
     });
 
-    // Grounded Decor Props (origin 0.5, 1)
+    // Grounded Decor Props
     this.bannerSprites = [];
     this.level.props.forEach((pr) => {
       if (pr.type === 'banner') {
@@ -134,7 +131,7 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Floor & Wall Steel Spikes
+    // Floor & Wall Spikes
     this.spikeGroup = this.physics.add.staticGroup();
     this.level.spikes.forEach((sp) => {
       if (sp.orient === 'wall_left' || sp.orient === 'wall_right') {
@@ -148,7 +145,7 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Grounded Wax Candles & Blue Braziers
+    // Grounded Wall Torches & Blue Braziers
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
       const isBlue = !!t.blue;
@@ -157,7 +154,7 @@ class GameScene extends Phaser.Scene {
       this.torchSprites.push({ sp, glow, isBlue, phase: Math.random() * 10 });
     });
 
-    // Grounded Interactive Props (origin 0.5, 1 -> ZERO FLOATING CHESTS!)
+    // Grounded Interactive Props
     this.interactables = [];
     this.level.chests.forEach((c) => {
       const sp = this.add.image(c.x, c.y, 'chest_closed').setOrigin(0.5, 1).setDepth(6);
@@ -177,18 +174,12 @@ class GameScene extends Phaser.Scene {
     this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal_0').setOrigin(0.5, 1).setDepth(7).setVisible(false);
     this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y - 24, sprite: this.portalSprite, active: false });
 
-    // ---- PLAYER SETUP ----
+    // ---- PLAYER SETUP (clean silhouette, NO trailing red scarf!) ----
     this._initPlayerState();
     this.player = this.physics.add.sprite(this.level.spawn.x, this.level.spawn.y, 'hero_idle_0').setDepth(15);
     this.player.body.setSize(18, 38);
     this.player.body.setOffset(15, 10);
     this.player.setCollideWorldBounds(true);
-
-    this.scarfGraphics = this.add.graphics().setDepth(14);
-    this.scarfNodes = [];
-    for (let i = 0; i < 7; i++) {
-      this.scarfNodes.push({ x: this.player.x, y: this.player.y - 6 });
-    }
 
     this.parryFx = this.add.image(this.player.x, this.player.y, 'parry_fx').setDepth(16).setVisible(false);
 
@@ -442,7 +433,6 @@ class GameScene extends Phaser.Scene {
     this._handlePlayerMovement(dtMs);
     this._handlePlayerActions();
     this._updateHeroAnimation(dtMs);
-    this._updateScarf();
     this._revealFogAroundPlayer();
 
     for (let i = this.enemyEntities.length - 1; i >= 0; i--) {
@@ -728,6 +718,31 @@ class GameScene extends Phaser.Scene {
       if (e.alive && Phaser.Math.Distance.Between(x, y, e.sprite.x, e.sprite.y) <= radius) {
         e.takeDamage(dmg, true, true, false, true);
         e.applyBleed(3000);
+      }
+    });
+  }
+
+  // Goblin Sapper's bouncing enemy fire bomb!
+  spawnEnemyBomb(owner, x, y, vx, vy, dmg) {
+    const b = this.physics.add.sprite(x, y, 'grenade').setDepth(14);
+    b.setVelocity(vx, vy);
+    b.setBounce(0.5);
+    this.physics.add.collider(b, this.solidGroup);
+    this.physics.add.collider(b, this.platformGroup);
+    this.time.delayedCall(820, () => {
+      if (!b.active) return;
+      const bx = b.x;
+      const by = b.y;
+      b.destroy();
+      window.DP_AUDIO.playSFX('explosion');
+      const blast = this.add.circle(bx, by, 58, 0xe8590c, 0.48).setDepth(20);
+      this.tweens.add({ targets: blast, alpha: 0, scale: 1.25, duration: 220, onComplete: () => blast.destroy() });
+      if (Phaser.Math.Distance.Between(bx, by, this.player.x, this.player.y) <= 62) {
+        if (this.parryTimer > 0) {
+          this._triggerPerfectParry(owner, null);
+        } else {
+          this.damagePlayer(dmg, bx);
+        }
       }
     });
   }
@@ -1086,7 +1101,7 @@ class GameScene extends Phaser.Scene {
 
     this.heroAnimTimer += dtMs;
     if (vx > 16) {
-      if (this.heroAnimTimer > 95) {
+      if (this.heroAnimTimer > 105) {
         this.heroAnimTimer = 0;
         this.heroAnimFrame = (this.heroAnimFrame + 1) % 6;
       }
@@ -1111,32 +1126,6 @@ class GameScene extends Phaser.Scene {
       .setDepth(13)
       .setAlpha(0.42);
     this.tweens.add({ targets: ghost, alpha: 0, duration: 180, onComplete: () => ghost.destroy() });
-  }
-
-  _updateScarf() {
-    const anchorX = this.player.x - this.facing * 5;
-    const anchorY = this.player.y - 6;
-    this.scarfNodes[0].x = anchorX;
-    this.scarfNodes[0].y = anchorY;
-
-    const windX = -this.facing * 2.2;
-    for (let i = 1; i < this.scarfNodes.length; i++) {
-      const prev = this.scarfNodes[i - 1];
-      const cur = this.scarfNodes[i];
-      cur.x += (prev.x + windX - cur.x) * 0.4;
-      cur.y += (prev.y + Math.sin(this.time.now * 0.011 + i) * 1.1 - cur.y) * 0.4;
-    }
-
-    this.scarfGraphics.clear();
-    for (let i = 0; i < this.scarfNodes.length - 1; i++) {
-      const a = this.scarfNodes[i];
-      const b = this.scarfNodes[i + 1];
-      const w = Math.max(2, 5.5 - i * 0.55);
-      this.scarfGraphics.lineStyle(w + 2, 0x120812, 1);
-      this.scarfGraphics.lineBetween(a.x, a.y, b.x, b.y);
-      this.scarfGraphics.lineStyle(w, i < 2 ? 0xe3495b : 0xb8253b, 1);
-      this.scarfGraphics.lineBetween(a.x, a.y, b.x, b.y);
-    }
   }
 
   _spawnJumpPuff(x, y, count = 6) {
