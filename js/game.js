@@ -1,5 +1,5 @@
 // DEAD PRISON — Core Phaser 3.80+ 3-Biome / 9-Mob / 3-Boss Engine
-// Fixed post-death restart freeze (autoStart flag + physics resume + control reset) & 3rd combo hit shield break
+// Fixed [UPDATE] setVelocityX crash on killed enemy in 3rd combo hit!
 
 window.DP_PENDING_START = { started: false, hardcore: false };
 
@@ -168,7 +168,6 @@ class GameScene extends Phaser.Scene {
     this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal_0').setOrigin(0.5, 1).setDepth(7).setVisible(false);
     this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y - 24, sprite: this.portalSprite, active: false });
 
-    // ---- PLAYER SETUP ----
     this._initPlayerState();
     this.player = this.physics.add.sprite(this.level.spawn.x, this.level.spawn.y, 'hero_idle_0').setDepth(15);
     this.player.body.setSize(18, 38);
@@ -177,7 +176,6 @@ class GameScene extends Phaser.Scene {
 
     this.parryFx = this.add.image(this.player.x, this.player.y, 'parry_fx').setDepth(16).setVisible(false);
 
-    // ---- ENEMIES & BIOME BOSS ----
     this.enemyEntities = [];
     this.enemySpriteGroup = this.physics.add.group();
     this.level.enemies.forEach((e) => {
@@ -432,7 +430,7 @@ class GameScene extends Phaser.Scene {
 
     for (let i = this.enemyEntities.length - 1; i >= 0; i--) {
       const e = this.enemyEntities[i];
-      if (e.alive) e.update(dt, this.player);
+      if (e && e.alive) e.update(dt, this.player);
     }
 
     if (!this.bossFightActive && !this.bossDefeated
@@ -486,6 +484,7 @@ class GameScene extends Phaser.Scene {
   }
 
   _handlePlayerMovement(dtMs) {
+    if (!this.player || !this.player.body) return;
     const P = window.DP_DATA.PHYSICS;
     const onFloor = this.player.body.blocked.down;
 
@@ -603,15 +602,17 @@ class GameScene extends Phaser.Scene {
     const hitSet = new Set();
     this.physics.overlap(hitbox, this.enemySpriteGroup, (hb, enemySp) => {
       const enemy = enemySp.entity;
-      if (!enemy || !enemy.alive || hitSet.has(enemy)) return;
+      if (!enemy || !enemy.alive || !enemy.sprite || !enemy.sprite.body || hitSet.has(enemy)) return;
       hitSet.add(enemy);
 
+      const ex = enemy.sprite.x;
+      const ey = enemy.sprite.y;
       let dmg = w.combo[this.comboStep - 1];
       if (this.berserkTimer > 0) dmg = Math.round(dmg * 1.3);
 
       const isBackstab = (this.facing === enemy.facing) && (
-        (this.facing > 0 && this.player.x < enemy.sprite.x) ||
-        (this.facing < 0 && this.player.x > enemy.sprite.x)
+        (this.facing > 0 && this.player.x < ex) ||
+        (this.facing < 0 && this.player.x > ex)
       );
 
       let isCrit = false;
@@ -620,20 +621,24 @@ class GameScene extends Phaser.Scene {
         isCrit = true;
       }
 
-      // 3rd combo hit or heavy weapon breaks enemy shields!
       const breaksGuard = w.shieldBreak || this.comboStep === 3;
       const landed = enemy.takeDamage(dmg, isCrit, this.facing > 0, false, breaksGuard);
       if (landed) {
         window.DP_AUDIO.playSFX(isCrit ? 'crit' : 'hit');
-        this._spawnImpactRing(enemy.sprite.x, enemy.sprite.y, isCrit || this.comboStep === 3 ? 0x69db7c : 0xf5d061);
+        this._spawnImpactRing(ex, ey, isCrit || this.comboStep === 3 ? 0x69db7c : 0xf5d061);
 
         if (this.pState.rallyHp > this.pState.hp) {
           const recover = Math.min(this.pState.rallyHp - this.pState.hp, Math.max(4, Math.round(dmg * 0.35)));
           this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + recover);
         }
-        if (isBackstab && this.hasMutation('blood_fury')) enemy.applyBleed(4000);
+        // Only apply bleed & knockback if the enemy SURVIVED the hit!
+        if (enemy.alive && enemy.sprite && enemy.sprite.active && enemy.sprite.body) {
+          if (isBackstab && this.hasMutation('blood_fury')) enemy.applyBleed(4000);
+          if (this.comboStep === 3 && !enemy.isBoss) {
+            enemy.sprite.setVelocityX(this.facing * 200);
+          }
+        }
         if (this.comboStep === 3) {
-          if (!enemy.isBoss) enemy.sprite.setVelocityX(this.facing * 200);
           this._triggerHitstop(window.DP_DATA.PHYSICS.HITSTOP_HEAVY_MS);
           this.cameras.main.shake(95, 0.0045);
         }
@@ -712,9 +717,9 @@ class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: blast, alpha: 0, scale: 1.25, duration: 240, onComplete: () => blast.destroy() });
 
     this.enemyEntities.forEach((e) => {
-      if (e.alive && Phaser.Math.Distance.Between(x, y, e.sprite.x, e.sprite.y) <= radius) {
+      if (e && e.alive && e.sprite && e.sprite.active && Phaser.Math.Distance.Between(x, y, e.sprite.x, e.sprite.y) <= radius) {
         e.takeDamage(dmg, true, true, false, true);
-        e.applyBleed(3000);
+        if (e.alive) e.applyBleed(3000);
       }
     });
   }
@@ -821,10 +826,10 @@ class GameScene extends Phaser.Scene {
       reflectedProj.destroy();
     }
 
-    if (attacker && attacker.alive) {
+    if (attacker && attacker.alive && attacker.sprite && attacker.sprite.body) {
       attacker.stun(P.PARRY_STUN_MS);
       if (off.parryDamage > 0) attacker.takeDamage(off.parryDamage, true, this.facing > 0, false, true);
-      if (off.bleedOnParry) attacker.applyBleed(4000);
+      if (attacker.alive && off.bleedOnParry) attacker.applyBleed(4000);
     }
   }
 
@@ -832,7 +837,7 @@ class GameScene extends Phaser.Scene {
     const enemy = enemySp.entity;
     if (!enemy || !enemy.alive) return;
     const landed = enemy.takeDamage(proj.dmg, proj.isCrit, proj.body.velocity.x > 0, false, true);
-    if (landed && proj.isArrow) enemy.embeddedArrows++;
+    if (landed && proj.isArrow && enemy.alive) enemy.embeddedArrows++;
     proj.destroy();
   }
 
@@ -840,7 +845,7 @@ class GameScene extends Phaser.Scene {
     const enemy = enemySp.entity;
     if (!enemy || !enemy.alive) return;
     enemy.takeDamage(trap.dmg, false, true, false, true);
-    enemy.root(trap.rootMs);
+    if (enemy.alive) enemy.root(trap.rootMs);
     window.DP_AUDIO.playSFX('hit');
     trap.destroy();
   }
@@ -866,8 +871,10 @@ class GameScene extends Phaser.Scene {
     this.spawnBlood(this.player.x, this.player.y, 14);
     this.spawnFloatingText(this.player.x, this.player.y - 30, `-${finalDmg}`, '#e3495b');
 
-    const knockDir = this.player.x >= sourceX ? 1 : -1;
-    this.player.setVelocity(knockDir * 190, -170);
+    if (this.player && this.player.body) {
+      const knockDir = this.player.x >= sourceX ? 1 : -1;
+      this.player.setVelocity(knockDir * 190, -170);
+    }
 
     if (this.pState.hp <= 0) {
       this.isPaused = true;

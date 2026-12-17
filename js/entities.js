@@ -1,4 +1,4 @@
-// DEAD PRISON — 9 Unique Mobs & 3 Bosses with Balanced Shield Cooldown & Guard Break
+// DEAD PRISON — 9 Unique Mobs & 3 Bosses with Crash-Safe Body Guards
 
 class EnemyEntity {
   constructor(scene, x, y, type, biomeScale = 1) {
@@ -27,7 +27,7 @@ class EnemyEntity {
     this.rootTimer = 0;
     this.bleedTimer = 0;
     this.bleedTick = 0;
-    this.blockCooldown = 0; // Shielded mobs can only block once every 3.2s!
+    this.blockCooldown = 0;
     this.embeddedArrows = 0;
     this.bossPatternIdx = 0;
 
@@ -66,12 +66,16 @@ class EnemyEntity {
     }
   }
 
+  _isReady() {
+    return !!(this.alive && this.sprite && this.sprite.active && this.sprite.body);
+  }
+
   _setTexSafe(key) {
-    if (this.scene.textures.exists(key)) this.sprite.setTexture(key);
+    if (this._isReady() && this.scene.textures.exists(key)) this.sprite.setTexture(key);
   }
 
   update(dt, player) {
-    if (!this.alive) return;
+    if (!this._isReady()) return;
     const dtMs = dt * 1000;
 
     if (this.bleedTimer > 0) {
@@ -80,7 +84,7 @@ class EnemyEntity {
       if (this.bleedTick >= 1000) {
         this.bleedTick -= 1000;
         this.takeDamage(5, false, false, true);
-        if (!this.alive) return;
+        if (!this._isReady()) return;
       }
     }
     if (this.rootTimer > 0) this.rootTimer -= dtMs;
@@ -213,6 +217,7 @@ class EnemyEntity {
   }
 
   _executeAttack(player) {
+    if (!this._isReady()) return;
     const sx = this.sprite.x;
     const sy = this.sprite.y;
 
@@ -250,7 +255,7 @@ class EnemyEntity {
           this.stateTimer = 480;
           this.sprite.setVelocity(this.facing * 230, -340);
           this.scene.time.delayedCall(260, () => {
-            if (this.alive) {
+            if (this._isReady()) {
               this.scene.spawnEnemyStrike(this, this.sprite.x, this.sprite.y + 16, 118, 56, this.damage);
               this.scene.cameras.main.shake(120, 0.006);
               window.DP_AUDIO.playSFX('explosion');
@@ -299,7 +304,7 @@ class EnemyEntity {
         this.scene.spawnEnemyStrike(this, sx + this.facing * 26, sy, 48, 40, this.damage);
         window.DP_AUDIO.playSFX('slash1');
         this.scene.time.delayedCall(210, () => {
-          if (this.alive && this.state === 'ATTACK') {
+          if (this._isReady() && this.state === 'ATTACK') {
             if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 140);
             this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 30, this.sprite.y, 52, 42, this.damage);
             window.DP_AUDIO.playSFX('slash2');
@@ -336,7 +341,7 @@ class EnemyEntity {
         this.scene.spawnEnemyStrike(this, sx + Math.cos(ang) * 28, sy + Math.sin(ang) * 28, 48, 44, this.damage);
         window.DP_AUDIO.playSFX('slash2');
         this.scene.time.delayedCall(240, () => {
-          if (this.alive && this.state === 'ATTACK') {
+          if (this._isReady() && this.state === 'ATTACK') {
             this.sprite.setVelocity(-this.facing * 110, -160);
           }
         });
@@ -347,7 +352,7 @@ class EnemyEntity {
         this.stateTimer = 500;
         if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 110, -250);
         this.scene.time.delayedCall(280, () => {
-          if (this.alive && this.state === 'ATTACK') {
+          if (this._isReady() && this.state === 'ATTACK') {
             this.scene.spawnEnemyStrike(this, this.sprite.x, this.sprite.y + 8, 86, 44, this.damage);
             this.scene.spawnEnemyProjectile(this, this.sprite.x - 20, this.sprite.y + 8, -210, 0, Math.round(this.damage * 0.65), 0x69db7c, 'toxic_orb');
             this.scene.spawnEnemyProjectile(this, this.sprite.x + 20, this.sprite.y + 8, 210, 0, Math.round(this.damage * 0.65), 0x69db7c, 'toxic_orb');
@@ -378,7 +383,7 @@ class EnemyEntity {
         this.stateTimer = 460;
         if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 210, -290);
         this.scene.time.delayedCall(190, () => {
-          if (this.alive && this.state === 'ATTACK') {
+          if (this._isReady() && this.state === 'ATTACK') {
             this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 28, this.sprite.y, 70, 54, this.damage);
             window.DP_AUDIO.playSFX('slash3');
           }
@@ -403,7 +408,7 @@ class EnemyEntity {
   }
 
   stun(durationMs) {
-    if (!this.alive) return;
+    if (!this._isReady()) return;
     this.state = 'STUNNED';
     this.stunTimer = durationMs;
     this.blockCooldown = Math.max(this.blockCooldown, 3000);
@@ -413,25 +418,22 @@ class EnemyEntity {
   }
 
   root(durationMs) {
-    if (!this.alive) return;
+    if (!this._isReady()) return;
     this.rootTimer = Math.max(this.rootTimer, durationMs);
     this.sprite.setVelocityX(0);
     this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 36, 'КАПКАН!', '#e87a1a');
   }
 
   applyBleed(durationMs = 4000) {
+    if (!this.alive) return;
     this.bleedTimer = Math.max(this.bleedTimer, durationMs);
   }
 
   takeDamage(amount, isCrit = false, fromPlayerFacingRight = true, isDot = false, shieldBreak = false) {
-    if (!this.alive) return false;
+    if (!this._isReady()) return false;
 
     let dmg = Math.round(amount);
 
-    // Balanced Shield Block:
-    // - Only blocks while NOT attacking/winding up/stunned and ONLY when blockCooldown <= 0
-    // - After blocking 1 hit, shield goes on 3.2s cooldown and still takes 25% chip damage!
-    // - 3rd combo hit / heavy broadsword / explosions / backstab completely shatter the guard!
     const canBlock = this.cfg.shielded && !isDot && this.blockCooldown <= 0
       && this.state !== 'STUNNED' && this.state !== 'WINDUP' && this.state !== 'ATTACK';
 
@@ -442,7 +444,7 @@ class EnemyEntity {
           this.blockCooldown = 3600;
           this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 44, 'ПРОБИТИЕ!', '#ffd43b');
         } else {
-          this.blockCooldown = 3200; // Immediately opens enemy up for follow-up combo hits!
+          this.blockCooldown = 3200;
           dmg = Math.max(4, Math.round(dmg * 0.25));
           this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 32, `БЛОК (-${dmg})`, '#cbd5e1');
           window.DP_AUDIO.playSFX('parry');
@@ -462,7 +464,7 @@ class EnemyEntity {
     if (!isDot) {
       this.sprite.setTintFill(0xffffff);
       this.scene.time.delayedCall(75, () => {
-        if (this.alive && this.state !== 'STUNNED') this.sprite.clearTint();
+        if (this._isReady() && this.state !== 'STUNNED') this.sprite.clearTint();
       });
     }
 
@@ -488,21 +490,24 @@ class EnemyEntity {
     if (!this.alive) return;
     this.alive = false;
     this.state = 'DEAD';
-    this.scene.spawnBlood(this.sprite.x, this.sprite.y, this.isBoss ? 48 : 20);
+    const ex = this.sprite ? this.sprite.x : 0;
+    const ey = this.sprite ? this.sprite.y : 0;
+    this.scene.spawnBlood(ex, ey, this.isBoss ? 48 : 20);
+    window.DP_AUDIO.playSFX('kill');
 
     if (this.embeddedArrows > 0) {
       this.scene.returnBowArrows(this.embeddedArrows);
       this.embeddedArrows = 0;
     }
 
-    this.scene.spawnDrops(this.sprite.x, this.sprite.y, this.cfg.gold, this.cfg.cells, !!this.cfg.elite);
+    this.scene.spawnDrops(ex, ey, this.cfg.gold, this.cfg.cells, !!this.cfg.elite);
     this.scene.onEnemyKilled(this);
 
-    this.bang.destroy();
-    this.stunStars.forEach((st) => st.destroy());
+    if (this.bang) this.bang.destroy();
+    this.stunStars.forEach((st) => st && st.destroy());
     if (this.hpBg) this.hpBg.destroy();
     if (this.hpFill) this.hpFill.destroy();
-    this.sprite.destroy();
+    if (this.sprite) this.sprite.destroy();
   }
 }
 
