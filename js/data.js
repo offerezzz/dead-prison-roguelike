@@ -1,4 +1,4 @@
-// DEAD PRISON — Game Balance, 3 Biomes, 3 Unique Bosses, Arsenal & Mutations
+// DEAD PRISON — Game Balance, 3 Authentic Dead Cells Biomes, 3 Unique Bosses, Arsenal & Mutations
 
 window.DP_DATA = {
   PHYSICS: {
@@ -25,30 +25,30 @@ window.DP_DATA = {
   BIOMES: {
     1: {
       id: 1,
-      name: 'Высокая Цитадель',
+      name: 'Тюремные Камеры',
       bossType: 'boss_warden',
       bossTitle: 'СМОТРИТЕЛЬ БЕЗДНЫ',
-      fillColor: 0x361c2c,
-      bgHex: '#241320',
-      dustTints: [0xf5d061, 0xe8dcc8]
+      fillColor: 0x07101f,
+      bgHex: '#0a1f2e',
+      dustTints: [0x38d9a9, 0x74c0fc]
     },
     2: {
       id: 2,
-      name: 'Ядовитые Стоки',
+      name: 'Закатные Стены',
       bossType: 'boss_alchemist',
       bossTitle: 'ЧУМНОЙ АЛХИМИК',
-      fillColor: 0x152624,
-      bgHex: '#0d1a19',
-      dustTints: [0x69db7c, 0x38d9a9]
+      fillColor: 0x0e0b16,
+      bgHex: '#d96b6b',
+      dustTints: [0xffd466, 0xff9c66]
     },
     3: {
       id: 3,
-      name: 'Часовая Башня',
+      name: 'Тропа Обречённых',
       bossType: 'boss_timekeeper',
       bossTitle: 'ХРАНИТЕЛЬ ВРЕМЕНИ',
-      fillColor: 0x1d1b33,
-      bgHex: '#131124',
-      dustTints: [0xffd43b, 0x74c0fc]
+      fillColor: 0x120c21,
+      bgHex: '#362766',
+      dustTints: [0x9ef5e8, 0xc77dff]
     }
   },
 
@@ -196,7 +196,7 @@ window.DP_DATA = {
     },
     archer: {
       id: 'archer',
-      name: 'Скелет-Лучник',
+      name: 'Нежить-Лучник',
       hp: 45,
       speed: 58,
       damage: 14,
@@ -210,7 +210,7 @@ window.DP_DATA = {
     },
     knight: {
       id: 'knight',
-      name: 'Рыцарь со Щитом',
+      name: 'Грибной Громила',
       hp: 110,
       speed: 54,
       damage: 24,
@@ -224,7 +224,7 @@ window.DP_DATA = {
     },
     gargoyle: {
       id: 'gargoyle',
-      name: 'Каменная Гаргулья',
+      name: 'Споровый Червь',
       hp: 70,
       speed: 105,
       damage: 20,
@@ -251,7 +251,6 @@ window.DP_DATA = {
       flying: false,
       elite: true
     },
-    // BOSS 1 — High Castle
     boss_warden: {
       id: 'boss_warden',
       name: 'СМОТРИТЕЛЬ БЕЗДНЫ',
@@ -264,7 +263,6 @@ window.DP_DATA = {
       cells: 30,
       isBoss: true
     },
-    // BOSS 2 — Toxic Sewers
     boss_alchemist: {
       id: 'boss_alchemist',
       name: 'ЧУМНОЙ АЛХИМИК',
@@ -277,7 +275,6 @@ window.DP_DATA = {
       cells: 45,
       isBoss: true
     },
-    // BOSS 3 — Clock Tower Summit
     boss_timekeeper: {
       id: 'boss_timekeeper',
       name: 'ХРАНИТЕЛЬ ВРЕМЕНИ',
