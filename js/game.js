@@ -1,5 +1,7 @@
 // DEAD PRISON — Core Phaser 3.80+ 3-Biome / 3-Boss Action-Platformer Engine
-// Closer high-detail camera zoom, grounded floor-anchored props, strict fog-of-war minimap, SnipSound audio
+// Uses Phaser.CANVAS for 100% reliable mobile rendering (no WebGL context loss) + safe startup queue
+
+window.DP_PENDING_START = { started: false, hardcore: false };
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -15,14 +17,18 @@ class GameScene extends Phaser.Scene {
   create() {
     window.DP_SCENE = this;
     this.isPaused = false;
-    this.gameStarted = !!this.carryState;
+    this.gameStarted = !!this.carryState || window.DP_PENDING_START.started;
+    if (window.DP_PENDING_START.started) {
+      this.hardcore = window.DP_PENDING_START.hardcore;
+      window.DP_PENDING_START.started = false;
+    }
     this.bossFightActive = false;
     this.bossDefeated = false;
     this.hitstopTimer = 0;
     this.elapsedSec = (this.carryState && this.carryState.elapsedSec) || 0;
 
     this.input.addPointer(3);
-    this.input.mouse.disableContextMenu();
+    if (this.input.mouse) this.input.mouse.disableContextMenu();
 
     if (!this.textures.exists('hero_idle_0')) {
       window.DP_SPRITES.generateAll(this);
@@ -40,7 +46,7 @@ class GameScene extends Phaser.Scene {
     this.bg1 = this.add.tileSprite(0, 0, camW, camH, `bg1_b${this.biomeIndex}`).setOrigin(0, 0).setScrollFactor(0).setDepth(0);
     this.bg2 = this.add.tileSprite(0, 0, camW, camH, `bg2_b${this.biomeIndex}`).setOrigin(0, 0).setScrollFactor(0).setDepth(1);
 
-    const calcZoom = (w) => Math.max(1.55, Math.min(2.15, w / 480));
+    const calcZoom = (w) => Math.max(1.45, Math.min(2.0, w / 500));
     this.cameras.main.setZoom(calcZoom(camW));
     this.cameras.main.roundPixels = true;
 
@@ -64,8 +70,8 @@ class GameScene extends Phaser.Scene {
       scale: { start: 0.65, end: 0.2 },
       alpha: { start: 0.35, end: 0 },
       tint: bInfo.dustTints,
-      frequency: 90,
-      quantity: 3
+      frequency: 110,
+      quantity: 2
     }).setDepth(3);
 
     // Lightweight solid fills (biome-colored)
@@ -90,7 +96,7 @@ class GameScene extends Phaser.Scene {
       plat.body.checkCollision.right = false;
     });
 
-    // Grounded Decor Props (origin 0.5, 1 -> sit cleanly on floor/platform, NEVER float!)
+    // Grounded Decor Props (origin 0.5, 1 -> sit cleanly on floor/platform)
     this.bannerSprites = [];
     this.level.props.forEach((pr) => {
       if (pr.type === 'banner') {
@@ -117,7 +123,7 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Grounded Wax Candles & Blue Braziers (origin 0.5, 1)
+    // Grounded Wax Candles & Blue Braziers
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
       const isBlue = !!t.blue;
@@ -146,7 +152,7 @@ class GameScene extends Phaser.Scene {
     this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal_0').setOrigin(0.5, 1).setDepth(7).setVisible(false);
     this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y - 24, sprite: this.portalSprite, active: false });
 
-    // ---- PLAYER SETUP (48x48 high-detail hero) ----
+    // ---- PLAYER SETUP ----
     this._initPlayerState();
     this.player = this.physics.add.sprite(this.level.spawn.x, this.level.spawn.y, 'hero_idle_0').setDepth(15);
     this.player.body.setSize(18, 36);
@@ -234,6 +240,8 @@ class GameScene extends Phaser.Scene {
       else if (pointer.leftButtonDown() && pointer.pointerType === 'mouse') this._tryAttack();
     });
 
+    this.sceneReady = true;
+
     if (!this.gameStarted) {
       this.physics.pause();
     } else {
@@ -241,8 +249,8 @@ class GameScene extends Phaser.Scene {
       this.spawnFloatingText(this.player.x, this.player.y - 46, `БИОМ ${this.biomeIndex}: ${bInfo.name}`, '#f5d061');
     }
 
-    // Reveal initial spawn area on fog-of-war minimap
     this._revealFogAroundPlayer();
+    window.DP_UI.drawMinimap(this.level, this.player.x, this.player.y);
     window.DP_UI.showBossBar(false);
     this._syncHUD();
   }
@@ -301,16 +309,22 @@ class GameScene extends Phaser.Scene {
   }
 
   startGame(hardcore = false) {
+    if (!this.sceneReady) {
+      window.DP_PENDING_START = { started: true, hardcore };
+      return;
+    }
     this.hardcore = hardcore;
     this.gameStarted = true;
     this.isPaused = false;
-    this.physics.resume();
+    if (this.physics && this.physics.world) this.physics.resume();
     window.DP_AUDIO.playMusic(`explore_${this.biomeIndex}`);
-    this.spawnFloatingText(this.player.x, this.player.y - 46, `БИОМ ${this.biomeIndex}: ${this.level.biomeInfo.name}`, '#f5d061');
+    if (this.player && this.level) {
+      this.spawnFloatingText(this.player.x, this.player.y - 46, `БИОМ ${this.biomeIndex}: ${this.level.biomeInfo.name}`, '#f5d061');
+    }
   }
 
   update(time, delta) {
-    if (!this.gameStarted || this.isPaused) return;
+    if (!this.sceneReady || !this.gameStarted || this.isPaused) return;
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= delta;
@@ -402,7 +416,6 @@ class GameScene extends Phaser.Scene {
       if (e.alive) e.update(dt, this.player);
     }
 
-    // Boss Arena Trigger (works for any Biome's boss arena position)
     if (!this.bossFightActive && !this.bossDefeated
       && this.player.x >= this.level.bossArenaStartX
       && this.player.y >= this.level.bossArenaMinY
@@ -416,7 +429,6 @@ class GameScene extends Phaser.Scene {
     window.DP_UI.consumeInputFlags();
   }
 
-  // Strict tile-by-tile fog-of-war revelation (only uncovers tiles within immediate player sightline)
   _revealFogAroundPlayer() {
     const T = window.DP_LEVEL_GEN.TILE;
     const COLS = this.level.cols;
@@ -436,7 +448,6 @@ class GameScene extends Phaser.Scene {
         if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) continue;
         if (grid[ty][tx] === 0) {
           explored[ty * COLS + tx] = 1;
-          // Also mark immediate bordering wall tiles as explored so corridors have crisp blue edges
           if (ty > 0 && grid[ty - 1][tx] === 1) explored[(ty - 1) * COLS + tx] = 1;
           if (ty < ROWS - 1 && grid[ty + 1][tx] === 1) explored[(ty + 1) * COLS + tx] = 1;
           if (tx > 0 && grid[ty][tx - 1] === 1) explored[ty * COLS + (tx - 1)] = 1;
@@ -844,7 +855,6 @@ class GameScene extends Phaser.Scene {
       this.bossGate.body.enable = false;
 
       if (this.biomeIndex >= 3) {
-        // Final Boss (Biome 3: Time Keeper) defeated -> Full Victory!
         window.DP_AUDIO.stopMusic();
         this.time.delayedCall(900, () => {
           this.physics.pause();
@@ -857,7 +867,6 @@ class GameScene extends Phaser.Scene {
           });
         });
       } else {
-        // Open Portal to next Biome (2 or 3)!
         window.DP_AUDIO.playMusic(`explore_${this.biomeIndex}`);
         this.portalSprite.setVisible(true);
         const pInt = this.interactables.find((i) => i.type === 'portal');
@@ -1179,13 +1188,19 @@ class GameScene extends Phaser.Scene {
 }
 
 window.addEventListener('load', () => {
+  const container = document.getElementById('game-container');
+  const w = (container && container.clientWidth) || window.innerWidth;
+  const h = (container && container.clientHeight) || window.innerHeight;
+
   const config = {
-    type: Phaser.AUTO,
+    type: Phaser.CANVAS,
     parent: 'game-container',
-    width: window.innerWidth,
-    height: window.innerHeight,
+    width: w,
+    height: h,
     backgroundColor: '#241320',
     pixelArt: true,
+    antialias: false,
+    roundPixels: true,
     scale: {
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH
@@ -1205,7 +1220,11 @@ window.addEventListener('load', () => {
   window.DP_UI.init(
     (hardcore) => {
       const sc = game.scene.getScene('GameScene');
-      if (sc) sc.startGame(hardcore);
+      if (sc && sc.sceneReady) {
+        sc.startGame(hardcore);
+      } else {
+        window.DP_PENDING_START = { started: true, hardcore };
+      }
     },
     () => {},
     () => {
@@ -1216,6 +1235,7 @@ window.addEventListener('load', () => {
     (mut) => window.DP_SCENE && window.DP_SCENE.applySelectedMutation(mut),
     () => {
       window.DP_AUDIO.stopMusic();
+      window.DP_PENDING_START = { started: false, hardcore: false };
       const sc = game.scene.getScene('GameScene');
       if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: false });
     }
