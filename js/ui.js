@@ -1,14 +1,15 @@
-// DEAD PRISON — HUD Controller, Minimap & Non-Overlapping Mobile Touch Controls
+// DEAD PRISON — Classic Dead Cells Style HUD, Minimap & Flat Touch Controls
 
 window.DP_UI = {
   input: {
-    moveX: 0,      // -1..1
+    moveX: 0,
     down: false,
     jumpJustPressed: false,
     attackJustPressed: false,
     rollJustPressed: false,
     offhandJustPressed: false,
-    actionJustPressed: false,
+    interactJustPressed: false,
+    flaskJustPressed: false,
     skillJustPressed: false
   },
 
@@ -52,7 +53,7 @@ window.DP_UI = {
     const zone = document.getElementById('stick-zone');
     const knob = document.getElementById('stick-knob');
     let activePointerId = null;
-    const maxR = 34;
+    const maxR = 36;
 
     const updateStick = (clientX, clientY) => {
       const rect = zone.getBoundingClientRect();
@@ -68,7 +69,7 @@ window.DP_UI = {
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
       const normX = dx / maxR;
       const normY = dy / maxR;
-      this.input.moveX = Math.abs(normX) > 0.22 ? (normX > 0 ? 1 : -1) : 0;
+      this.input.moveX = Math.abs(normX) > 0.2 ? (normX > 0 ? 1 : -1) : 0;
       this.input.down = normY > 0.52;
     };
 
@@ -121,7 +122,8 @@ window.DP_UI = {
     bindBtn('btn-jump', 'jumpJustPressed');
     bindBtn('btn-roll', 'rollJustPressed');
     bindBtn('btn-offhand', 'offhandJustPressed');
-    bindBtn('btn-action', 'actionJustPressed');
+    bindBtn('btn-interact', 'interactJustPressed');
+    bindBtn('btn-flask', 'flaskJustPressed');
     bindBtn('btn-skill', 'skillJustPressed');
   },
 
@@ -130,7 +132,8 @@ window.DP_UI = {
     this.input.attackJustPressed = false;
     this.input.rollJustPressed = false;
     this.input.offhandJustPressed = false;
-    this.input.actionJustPressed = false;
+    this.input.interactJustPressed = false;
+    this.input.flaskJustPressed = false;
     this.input.skillJustPressed = false;
   },
 
@@ -141,22 +144,26 @@ window.DP_UI = {
     document.getElementById('hp-rally-fill').style.width = `${rallyPct}%`;
     document.getElementById('hp-text').textContent = `${Math.ceil(state.hp)} / ${state.maxHp}`;
 
-    document.getElementById('flask-count').textContent = `${state.flasks}/${state.maxFlasks}`;
-    document.getElementById('gold-count').textContent = `${state.gold}`;
+    document.getElementById('stat-biome').textContent = `${state.biome}`;
+    document.getElementById('stat-muts').textContent = `${state.mutations.length}`;
+    document.getElementById('stat-kills').textContent = `${state.kills}`;
     document.getElementById('cells-count').textContent = `${state.cells}`;
-    document.getElementById('biome-badge').textContent = `БИОМ ${state.biome}`;
+    document.getElementById('gold-count').textContent = `${state.gold}`;
+    document.getElementById('flask-count').textContent = `${state.flasks}`;
 
-    document.getElementById('melee-name').textContent = state.melee.name;
-    const offLabel = state.offhand.type === 'bow'
-      ? `${state.offhand.name} (${state.bowAmmo}/${state.offhand.maxAmmo})`
-      : state.offhand.name;
-    document.getElementById('offhand-name').textContent = offLabel;
-    document.getElementById('skill-name').textContent = state.skill.name;
+    // Run Timer
+    const secTotal = Math.floor(state.elapsedSec || 0);
+    const mm = String(Math.floor(secTotal / 60)).padStart(2, '0');
+    const ss = String(secTotal % 60).padStart(2, '0');
+    document.getElementById('run-timer').textContent = `${mm}:${ss}`;
 
-    // Update touch button glyphs
+    // Action tile glyphs & labels
+    document.getElementById('melee-glyph').textContent = state.melee.icon;
+    document.getElementById('melee-short').textContent = state.melee.short || 'МЕЧ';
     document.getElementById('offhand-glyph').textContent = state.offhand.icon;
     document.getElementById('offhand-sub').textContent = state.offhand.type === 'bow' ? `ЛУК ${state.bowAmmo}` : 'ЩИТ';
     document.getElementById('skill-glyph').textContent = state.skill.icon;
+    document.getElementById('skill-short').textContent = state.skill.short || 'УМЕН';
 
     // Cooldown overlays
     document.getElementById('cd-roll').style.transform = `scaleY(${Math.max(0, Math.min(1, state.rollCdRatio))})`;
@@ -177,21 +184,15 @@ window.DP_UI = {
 
   setInteractHint(text, active) {
     const toast = document.getElementById('interact-toast');
-    const actionBtn = document.getElementById('btn-action');
-    const actionGlyph = document.getElementById('action-glyph');
-    const actionSub = document.getElementById('action-sub');
+    const interactBtn = document.getElementById('btn-interact');
 
     if (active && text) {
       toast.textContent = text;
       toast.classList.remove('hidden');
-      actionBtn.classList.add('highlight-interact');
-      actionGlyph.textContent = '✋';
-      actionSub.textContent = 'ДЕЙСТ (E)';
+      interactBtn.classList.add('highlight-interact');
     } else {
       toast.classList.add('hidden');
-      actionBtn.classList.remove('highlight-interact');
-      actionGlyph.textContent = '🧪';
-      actionSub.textContent = 'ФЛЯГА';
+      interactBtn.classList.remove('highlight-interact');
     }
   },
 
@@ -216,20 +217,22 @@ window.DP_UI = {
     const sy = canvas.height / level.worldHeight;
     const T = window.DP_LEVEL_GEN.TILE;
 
+    // Classic Dead Cells blue-outlined corridor minimap
     level.rooms.forEach((r) => {
-      ctx.fillStyle = r.color;
-      ctx.globalAlpha = 0.42;
-      ctx.fillRect(r.x * T * sx, r.y * T * sy, r.w * T * sx, r.h * T * sy);
-      ctx.globalAlpha = 0.85;
-      ctx.strokeStyle = r.color;
+      const rx = Math.floor(r.x * T * sx);
+      const ry = Math.floor(r.y * T * sy);
+      const rw = Math.max(3, Math.floor(r.w * T * sx));
+      const rh = Math.max(3, Math.floor(r.h * T * sy));
+      ctx.fillStyle = r.id === 'boss' ? '#5c1f2b' : (r.id === 'treasure' ? '#6e5822' : '#262b54');
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = r.id === 'boss' ? '#c94b5b' : (r.id === 'treasure' ? '#d9a441' : '#6f7be8');
       ctx.lineWidth = 1;
-      ctx.strokeRect(r.x * T * sx, r.y * T * sy, r.w * T * sx, r.h * T * sy);
+      ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
     });
 
-    // Player blinking cyan dot
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#5eead4';
-    ctx.fillRect(playerX * sx - 2, playerY * sy - 2, 4, 4);
+    // Player bright yellow-white marker
+    ctx.fillStyle = '#f5e6c4';
+    ctx.fillRect(Math.floor(playerX * sx) - 1, Math.floor(playerY * sy) - 1, 3, 3);
   },
 
   togglePauseModal(show) {
@@ -268,7 +271,7 @@ window.DP_UI = {
       <div>Биом: <b>${stats.biome}</b></div>
       <div>Убито врагов: <b>${stats.kills}</b></div>
       <div>Идеальных парирований: <b>${stats.parries}</b></div>
-      <div>Собрано золота / клеток: <b>${stats.gold} 🪙 / ${stats.cells} 💠</b></div>
+      <div>Собрано золота / клеток: <b>${stats.gold} / ${stats.cells}</b></div>
     `;
     modal.classList.remove('hidden');
   }

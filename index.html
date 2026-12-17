@@ -10,39 +10,38 @@
 <body>
   <div id="game-container"></div>
 
-  <!-- HUD OVERLAY (pointer-events: none on wrapper, auto ONLY on buttons) -->
+  <!-- HUD OVERLAY (Dead Cells classic dark flat UI, no neon) -->
   <div id="hud-overlay">
-    <!-- TOP LEFT: HP + Rally + Flask / Gold / Cells + Weapons -->
+    <!-- TOP LEFT: Menu Button + Long Green HP Bar + Counters + Square Flask Button -->
     <div id="hud-top-left">
-      <div id="hp-bar-wrap">
-        <div id="hp-rally-fill"></div>
-        <div id="hp-current-fill"></div>
-        <div id="hp-text">100 / 100</div>
-      </div>
-      <div id="stats-row">
-        <div class="stat-pill" id="stat-flask" title="Фляга исцеления (H)">
-          <span class="stat-icon flask-icon">🧪</span>
-          <span id="flask-count">2/2</span>
+      <div id="top-bar-row">
+        <button id="btn-pause" class="dc-menu-btn" aria-label="Меню" title="Меню (Esc)">☰</button>
+        <div id="hp-section">
+          <div id="hp-bar-wrap">
+            <div id="hp-rally-fill"></div>
+            <div id="hp-current-fill"></div>
+            <div id="hp-text">100 / 100</div>
+          </div>
+          <div id="stats-row">
+            <span class="scroll-badge scroll-red" id="stat-biome" title="Биом">1</span>
+            <span class="scroll-badge scroll-purple" id="stat-muts" title="Мутации">0</span>
+            <span class="scroll-badge scroll-green" id="stat-kills" title="Убито">0</span>
+            <span class="res-item" title="Синие клетки"><span class="res-dot cell-dot"></span><span id="cells-count">0</span></span>
+            <span class="res-item" title="Золото"><span class="res-dot gold-dot"></span><span id="gold-count">0</span></span>
+          </div>
         </div>
-        <div class="stat-pill" id="stat-gold" title="Золото">
-          <span class="stat-icon gold-icon">🪙</span>
-          <span id="gold-count">0</span>
-        </div>
-        <div class="stat-pill" id="stat-cells" title="Синие Клетки (Души)">
-          <span class="stat-icon cell-icon">💠</span>
-          <span id="cells-count">0</span>
-        </div>
-        <div class="stat-pill biome-pill" id="biome-badge">БИОМ 1</div>
       </div>
-      <div id="equip-row">
-        <div class="equip-slot" id="slot-melee">⚔️ <span id="melee-name">Ржавый Меч</span></div>
-        <div class="equip-slot" id="slot-offhand">🛡️ <span id="offhand-name">Щит</span></div>
-        <div class="equip-slot" id="slot-skill">💣 <span id="skill-name">Граната</span></div>
-      </div>
+
+      <!-- Classic Left Square Flask Slot (like Dead Cells mobile) -->
+      <button id="btn-flask" class="dc-slot dc-flask-btn" aria-label="Фляга" title="Фляга исцеления (H)">
+        <span class="slot-icon">🧪</span>
+        <span class="slot-badge" id="flask-count">2</span>
+      </button>
+
       <div id="mutations-bar"></div>
     </div>
 
-    <!-- BOSS BAR (Top Center, hidden until Boss Arena) -->
+    <!-- BOSS BAR (Top Center) -->
     <div id="boss-hud" class="hidden">
       <div id="boss-name">СМОТРИТЕЛЬ БЕЗДНЫ</div>
       <div id="boss-bar-wrap">
@@ -50,59 +49,60 @@
       </div>
     </div>
 
-    <!-- TOP RIGHT: Minimap + Pause & Mute -->
+    <!-- TOP RIGHT: Minimap + Timer + Mute -->
     <div id="hud-top-right">
-      <canvas id="minimap-canvas" width="100" height="60"></canvas>
-      <div id="top-right-btns">
-        <button id="btn-pause" class="hud-icon-btn" aria-label="Пауза" title="Пауза (Esc)">⏸</button>
-        <button id="btn-mute" class="hud-icon-btn" aria-label="Звук" title="Звук (M)">🔊</button>
+      <div id="minimap-wrap">
+        <canvas id="minimap-canvas" width="116" height="68"></canvas>
+        <div id="minimap-footer">
+          <button id="btn-mute" class="dc-mini-btn" aria-label="Звук" title="Звук (M)">🔊</button>
+          <span id="run-timer">00:00</span>
+        </div>
       </div>
     </div>
 
     <!-- CONTEXT INTERACTION / LOOT COMPARE PROMPT -->
     <div id="interact-toast" class="hidden"></div>
 
-    <!-- BOTTOM LEFT: Virtual Movement Stick (110x110px) -->
+    <!-- BOTTOM LEFT: Flat Translucent Joystick (no neon) -->
     <div id="stick-zone">
       <div id="stick-base">
         <div id="stick-knob"></div>
-        <span class="stick-hint hint-l">◀</span>
-        <span class="stick-hint hint-r">▶</span>
-        <span class="stick-hint hint-d">▼</span>
       </div>
     </div>
 
-    <!-- BOTTOM RIGHT: Strictly Non-Overlapping Action Buttons (min 14px gap) -->
-    <button id="btn-attack" class="touch-btn" aria-label="Удар">
-      <span class="btn-glyph">⚔️</span>
-      <span class="btn-sub">УДАР</span>
+    <!-- BOTTOM RIGHT: Square Flat Dead Cells Style Action Tiles (strictly non-overlapping) -->
+    <!-- Far Right Column: Interact (top), Roll (mid), Jump (bottom) -->
+    <button id="btn-interact" class="dc-slot dc-action-tile" aria-label="Действие (E)">
+      <span class="slot-icon" id="interact-glyph">✋</span>
+      <span class="slot-label">E</span>
     </button>
 
-    <button id="btn-jump" class="touch-btn" aria-label="Прыжок">
-      <span class="btn-glyph">⬆</span>
-      <span class="btn-sub">ПРЫЖ</span>
-    </button>
-
-    <button id="btn-roll" class="touch-btn" aria-label="Рывок">
-      <span class="btn-glyph">💨</span>
-      <span class="btn-sub">РЫВОК</span>
+    <button id="btn-roll" class="dc-slot dc-action-tile" aria-label="Перекат">
+      <span class="slot-icon">💨</span>
+      <span class="slot-label">РЫВОК</span>
       <div class="cd-overlay" id="cd-roll"></div>
     </button>
 
-    <button id="btn-offhand" class="touch-btn" aria-label="Щит / Лук">
-      <span class="btn-glyph" id="offhand-glyph">🛡️</span>
-      <span class="btn-sub" id="offhand-sub">ЩИТ</span>
+    <button id="btn-jump" class="dc-slot dc-action-tile" aria-label="Прыжок">
+      <span class="slot-icon">⬆</span>
+      <span class="slot-label">ПРЫЖ</span>
+    </button>
+
+    <!-- Mid-Right Cluster: Primary Weapon (Attack), Offhand (Shield/Bow), Skill -->
+    <button id="btn-attack" class="dc-slot dc-action-tile dc-border-red" aria-label="Удар">
+      <span class="slot-icon" id="melee-glyph">⚔️</span>
+      <span class="slot-label" id="melee-short">МЕЧ</span>
+    </button>
+
+    <button id="btn-offhand" class="dc-slot dc-action-tile dc-border-green" aria-label="Щит / Лук">
+      <span class="slot-icon" id="offhand-glyph">🛡️</span>
+      <span class="slot-label" id="offhand-sub">ЩИТ</span>
       <div class="cd-overlay" id="cd-offhand"></div>
     </button>
 
-    <button id="btn-action" class="touch-btn" aria-label="Фляга / Действие">
-      <span class="btn-glyph" id="action-glyph">🧪</span>
-      <span class="btn-sub" id="action-sub">ФЛЯГА</span>
-    </button>
-
-    <button id="btn-skill" class="touch-btn" aria-label="Умение">
-      <span class="btn-glyph" id="skill-glyph">💣</span>
-      <span class="btn-sub">УМЕН</span>
+    <button id="btn-skill" class="dc-slot dc-action-tile dc-border-purple" aria-label="Умение">
+      <span class="slot-icon" id="skill-glyph">💣</span>
+      <span class="slot-label" id="skill-short">ГРАН</span>
       <div class="cd-overlay" id="cd-skill"></div>
     </button>
   </div>
@@ -112,18 +112,18 @@
     <div class="modal-card start-card">
       <div class="title-eyebrow">2D ACTION-PLATFORMER ROGUELIKE</div>
       <h1 class="game-title">DEAD PRISON</h1>
-      <p class="game-subtitle">Вырвись из Проклятой Цитадели. Парируй. Руби в спину. Не останавливайся.</p>
+      <p class="game-subtitle">Мрачная готическая цитадель. Парируй, бей в спину, выживи.</p>
       <div class="controls-grid">
         <div><b>A / D</b> — Бег</div>
         <div><b>W / Space</b> — Двойной прыжок</div>
-        <div><b>S + Space</b> — Спрыгнуть вниз</div>
-        <div><b>Shift / ПКМ</b> — Рывок (i-frames)</div>
+        <div><b>S + Space</b> — Спрыгнуть с балки</div>
+        <div><b>Shift / ПКМ</b> — Перекат (i-frames)</div>
         <div><b>J / ЛКМ</b> — 3-ударное комбо</div>
-        <div><b>L / X</b> — Парирование / Лук</div>
+        <div><b>L / X</b> — Щит / Лук</div>
         <div><b>Q</b> — Граната / Капкан</div>
         <div><b>H / E</b> — Фляга / Взаимодействие</div>
       </div>
-      <button id="btn-play" class="primary-btn">ВОЙТИ В ТЮРЬМУ</button>
+      <button id="btn-play" class="primary-btn">НАЧАТЬ ЗАБЕГ</button>
     </div>
   </div>
 
@@ -131,7 +131,7 @@
   <div id="modal-pause" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>ПАУЗА</h2>
-      <p class="muted">Подземелье ждёт твоего возвращения.</p>
+      <p class="muted">Цитадель замерла в ожидании.</p>
       <div class="modal-actions">
         <button id="btn-resume" class="primary-btn">ПРОДОЛЖИТЬ</button>
         <button id="btn-restart-pause" class="secondary-btn">НОВЫЙ ЗАБЕГ</button>
