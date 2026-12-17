@@ -1,4 +1,7 @@
-// DEAD PRISON — Enemy & Boss AI FSM with 4-frame Walk, Attack Poses & Orbiting Stun Stars
+// DEAD PRISON — Enemy & 3 Unique Bosses AI FSM
+// Boss 1: Abyss Warden (flaming cleave, dash thrust, flame wave)
+// Boss 2: Plague Alchemist (3-way acid lob, toxic leap slam, poison nova)
+// Boss 3: Time Keeper (3-shuriken fan, teleport blink-slash behind player, blade dash)
 
 class EnemyEntity {
   constructor(scene, x, y, type, biomeScale = 1) {
@@ -7,9 +10,10 @@ class EnemyEntity {
     const base = window.DP_DATA.ENEMIES[type];
     this.cfg = base;
     this.isBoss = !!base.isBoss;
-    this.maxHp = Math.round(base.hp * (1 + (biomeScale - 1) * 0.35));
+    const scaleMult = this.isBoss ? 1 : (1 + (biomeScale - 1) * 0.3);
+    this.maxHp = Math.round(base.hp * scaleMult);
     this.hp = this.maxHp;
-    this.damage = Math.round(base.damage * (1 + (biomeScale - 1) * 0.2));
+    this.damage = Math.round(base.damage * (1 + (biomeScale - 1) * 0.15));
     this.speed = base.speed;
 
     this.state = 'PATROL';
@@ -29,34 +33,33 @@ class EnemyEntity {
     this.embeddedArrows = 0;
     this.bossPatternIdx = 0;
 
-    const texKey = this.isBoss ? 'boss_idle_0' : `enemy_${type}_0`;
+    const texKey = this.isBoss ? `${this.type}_idle_0` : `enemy_${type}_0`;
     this.sprite = scene.physics.add.sprite(x, y, texKey);
     this.sprite.setDepth(12);
     this.sprite.entity = this;
 
     if (this.isBoss) {
-      this.sprite.body.setSize(42, 68);
-      this.sprite.body.setOffset(11, 10);
+      this.sprite.body.setSize(44, 72);
+      this.sprite.body.setOffset(14, 10);
       this.sprite.setCollideWorldBounds(true);
     } else if (base.flying) {
       this.sprite.body.setAllowGravity(false);
       this.sprite.body.setSize(34, 28);
     } else {
-      this.sprite.body.setSize(26, 38);
-      this.sprite.body.setOffset(11, 10);
+      this.sprite.body.setSize(26, 36);
+      this.sprite.body.setOffset(8, 4);
       this.sprite.setCollideWorldBounds(true);
     }
 
-    // Telegraph "!" sprite & orbiting stun stars (like screenshot)
-    this.bang = scene.add.image(x, y - (this.isBoss ? 54 : 34), 'telegraph_bang').setDepth(25).setVisible(false);
+    this.bang = scene.add.image(x, y - (this.isBoss ? 56 : 32), 'telegraph_bang').setDepth(25).setVisible(false);
     this.stunStars = [
       scene.add.image(x, y - 34, 'stun_star').setDepth(25).setVisible(false),
       scene.add.image(x, y - 34, 'stun_star').setDepth(25).setVisible(false)
     ];
 
     if (!this.isBoss) {
-      this.hpBg = scene.add.rectangle(x, y - 28, 34, 5, 0x140b12).setDepth(22);
-      this.hpFill = scene.add.rectangle(x - 16, y - 28, 32, 3, 0xd63638).setOrigin(0, 0.5).setDepth(23);
+      this.hpBg = scene.add.rectangle(x, y - 26, 34, 5, 0x140b12).setDepth(22);
+      this.hpFill = scene.add.rectangle(x - 16, y - 26, 32, 3, 0xd63638).setOrigin(0, 0.5).setDepth(23);
     }
   }
 
@@ -78,7 +81,7 @@ class EnemyEntity {
 
     const sx = this.sprite.x;
     const sy = this.sprite.y;
-    const headY = sy - (this.isBoss ? 56 : 34);
+    const headY = sy - (this.isBoss ? 58 : 34);
     this.bang.setPosition(sx, headY);
     if (this.hpBg) {
       this.hpBg.setPosition(sx, sy - 26);
@@ -86,7 +89,6 @@ class EnemyEntity {
       this.hpFill.width = Math.max(0, 32 * (this.hp / this.maxHp));
     }
 
-    // Stunned state with orbiting golden stars
     if (this.state === 'STUNNED') {
       this.stunTimer -= dtMs;
       this.sprite.setVelocityX(0);
@@ -96,7 +98,7 @@ class EnemyEntity {
       const t = this.scene.time.now * 0.008;
       this.stunStars.forEach((st, i) => {
         const ang = t + i * Math.PI;
-        st.setVisible(true).setPosition(sx + Math.cos(ang) * 14, headY + Math.sin(ang) * 4);
+        st.setVisible(true).setPosition(sx + Math.cos(ang) * 15, headY + Math.sin(ang) * 4);
       });
       if (this.stunTimer <= 0) {
         this.sprite.clearTint();
@@ -115,13 +117,12 @@ class EnemyEntity {
       return;
     }
 
-    // 4-frame smooth walk / flap animation
     this.animTimer += dtMs;
     if (this.animTimer > 170 && this.state !== 'ATTACK' && this.state !== 'WINDUP') {
       this.animTimer = 0;
       if (this.isBoss) {
         this.animFrame = 1 - this.animFrame;
-        this.sprite.setTexture(`boss_idle_${this.animFrame}`);
+        this.sprite.setTexture(`${this.type}_idle_${this.animFrame}`);
       } else {
         this.animFrame = (this.animFrame + 1) % 4;
         this.sprite.setTexture(`enemy_${this.type}_${this.animFrame}`);
@@ -176,7 +177,7 @@ class EnemyEntity {
         this.stateTimer = window.DP_DATA.PHYSICS.TELEGRAPH_MS;
         this.sprite.setVelocityX(0);
         if (this.cfg.flying) this.sprite.setVelocityY(0);
-        if (this.isBoss) this.sprite.setTexture('boss_windup');
+        if (this.isBoss) this.sprite.setTexture(`${this.type}_windup`);
         this.bang.setVisible(true);
         this.sprite.setTint(0xffe066);
       }
@@ -193,9 +194,9 @@ class EnemyEntity {
     } else if (this.state === 'ATTACK') {
       this.stateTimer -= dtMs;
       if (this.stateTimer <= 0) {
-        this.sprite.setTexture(this.isBoss ? 'boss_idle_0' : `enemy_${this.type}_0`);
+        this.sprite.setTexture(this.isBoss ? `${this.type}_idle_0` : `enemy_${this.type}_0`);
         this.state = 'ALERT';
-        this.attackCooldown = this.isBoss ? (this.hp < this.maxHp * 0.5 ? 760 : 1120) : (this.cfg.ranged ? 1450 : 1000);
+        this.attackCooldown = this.isBoss ? (this.hp < this.maxHp * 0.5 ? 720 : 1080) : (this.cfg.ranged ? 1450 : 1000);
       }
     }
   }
@@ -205,25 +206,86 @@ class EnemyEntity {
     const sy = this.sprite.y;
 
     if (this.isBoss) {
-      this.sprite.setTexture('boss_attack');
+      this.sprite.setTexture(`${this.type}_attack`);
       const pattern = this.bossPatternIdx % 3;
       this.bossPatternIdx++;
 
-      if (pattern === 0) {
-        this.stateTimer = 360;
-        this.sprite.setVelocityX(this.facing * 165);
-        this.scene.spawnEnemyStrike(this, sx + this.facing * 54, sy, 86, 70, this.damage);
-      } else if (pattern === 1) {
-        this.stateTimer = 430;
-        this.sprite.setVelocityX(this.facing * 350);
-        this.scene.spawnEnemyStrike(this, sx + this.facing * 44, sy, 74, 54, this.damage);
-      } else {
-        this.stateTimer = 360;
-        this.sprite.setVelocityX(0);
-        this.scene.spawnEnemyProjectile(this, sx + this.facing * 36, sy + 10, this.facing * 330, 0, this.damage, 0xe8590c);
+      if (this.type === 'boss_warden') {
+        // BOSS 1: Abyss Warden
+        if (pattern === 0) {
+          this.stateTimer = 360;
+          this.sprite.setVelocityX(this.facing * 165);
+          this.scene.spawnEnemyStrike(this, sx + this.facing * 54, sy, 88, 72, this.damage);
+        } else if (pattern === 1) {
+          this.stateTimer = 430;
+          this.sprite.setVelocityX(this.facing * 350);
+          this.scene.spawnEnemyStrike(this, sx + this.facing * 44, sy, 76, 56, this.damage);
+        } else {
+          this.stateTimer = 360;
+          this.sprite.setVelocityX(0);
+          this.scene.spawnEnemyProjectile(this, sx + this.facing * 36, sy + 10, this.facing * 330, 0, this.damage, 0xe8590c, 'arrow');
+        }
+        window.DP_AUDIO.playSFX('slash3');
+        return;
       }
-      window.DP_AUDIO.playSFX('slash3');
-      return;
+
+      if (this.type === 'boss_alchemist') {
+        // BOSS 2: Plague Alchemist
+        if (pattern === 0) {
+          // 3-way toxic orb volley!
+          this.stateTimer = 380;
+          [-70, 0, 70].forEach((vy) => {
+            this.scene.spawnEnemyProjectile(this, sx + this.facing * 32, sy, this.facing * 290, vy, this.damage * 0.85, 0x69db7c, 'toxic_orb');
+          });
+          window.DP_AUDIO.playSFX('bow');
+        } else if (pattern === 1) {
+          // Toxic leap slam!
+          this.stateTimer = 480;
+          this.sprite.setVelocity(this.facing * 240, -340);
+          this.scene.time.delayedCall(260, () => {
+            if (this.alive) {
+              this.scene.spawnEnemyStrike(this, this.sprite.x, this.sprite.y + 16, 118, 56, this.damage);
+              this.scene.cameras.main.shake(120, 0.006);
+              window.DP_AUDIO.playSFX('explosion');
+            }
+          });
+        } else {
+          // Poison twin wave left & right!
+          this.stateTimer = 360;
+          this.scene.spawnEnemyProjectile(this, sx - 28, sy + 16, -260, 0, this.damage * 0.8, 0x51cf66, 'toxic_orb');
+          this.scene.spawnEnemyProjectile(this, sx + 28, sy + 16, 260, 0, this.damage * 0.8, 0x51cf66, 'toxic_orb');
+          window.DP_AUDIO.playSFX('slash3');
+        }
+        return;
+      }
+
+      if (this.type === 'boss_timekeeper') {
+        // BOSS 3: Time Keeper
+        if (pattern === 0) {
+          // Rapid 3-shuriken fan!
+          this.stateTimer = 340;
+          [-95, 0, 95].forEach((vy) => {
+            this.scene.spawnEnemyProjectile(this, sx + this.facing * 28, sy - 6, this.facing * 370, vy, this.damage * 0.75, 0x74c0fc, 'shuriken');
+          });
+          window.DP_AUDIO.playSFX('bow');
+        } else if (pattern === 1) {
+          // Teleport blink behind player + immediate back-slash!
+          this.stateTimer = 380;
+          const targetX = Phaser.Math.Clamp(player.x - this.facing * 58, this.scene.level.bossArenaStartX + 30, this.scene.level.worldWidth - 100);
+          this.sprite.setPosition(targetX, player.y - 12);
+          this.facing = player.x >= this.sprite.x ? 1 : -1;
+          this.sprite.setFlipX(this.facing > 0);
+          this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 44, this.sprite.y, 82, 62, this.damage);
+          window.DP_AUDIO.playSFX('slash3');
+        } else {
+          // High-speed chronoblade dash!
+          this.stateTimer = 420;
+          this.sprite.setVelocityX(this.facing * 430);
+          this.scene.spawnEnemyStrike(this, sx + this.facing * 48, sy, 86, 56, this.damage);
+          window.DP_AUDIO.playSFX('slash2');
+        }
+        return;
+      }
     }
 
     this.sprite.setTexture(`enemy_${this.type}_atk`);
@@ -232,7 +294,7 @@ class EnemyEntity {
       const dx = player.x - sx;
       const dy = player.y - sy;
       const len = Math.max(1, Math.hypot(dx, dy));
-      this.scene.spawnEnemyProjectile(this, sx + this.facing * 18, sy - 4, (dx / len) * 300, (dy / len) * 300, this.damage, 0xf2ca52);
+      this.scene.spawnEnemyProjectile(this, sx + this.facing * 18, sy - 4, (dx / len) * 300, (dy / len) * 300, this.damage, 0xf2ca52, 'arrow');
       window.DP_AUDIO.playSFX('bow');
     } else {
       this.stateTimer = 300;
@@ -277,12 +339,13 @@ class EnemyEntity {
       }
     }
 
-    this.hp -= amount;
+    const dmg = Math.round(amount);
+    this.hp -= dmg;
     this.scene.spawnBlood(this.sprite.x, this.sprite.y, isCrit ? 18 : 10);
     this.scene.spawnFloatingText(
       this.sprite.x + Phaser.Math.Between(-10, 10),
       this.sprite.y - (this.isBoss ? 48 : 28),
-      isCrit ? `${amount}!` : `${amount}`,
+      isCrit ? `${dmg}!` : `${dmg}`,
       isDot ? '#e3495b' : (isCrit ? '#f5b800' : '#f8f5ef')
     );
 
@@ -315,7 +378,7 @@ class EnemyEntity {
     if (!this.alive) return;
     this.alive = false;
     this.state = 'DEAD';
-    this.scene.spawnBlood(this.sprite.x, this.sprite.y, this.isBoss ? 44 : 20);
+    this.scene.spawnBlood(this.sprite.x, this.sprite.y, this.isBoss ? 48 : 20);
 
     if (this.embeddedArrows > 0) {
       this.scene.returnBowArrows(this.embeddedArrows);

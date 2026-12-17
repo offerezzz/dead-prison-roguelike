@@ -1,4 +1,4 @@
-// DEAD PRISON — Dead Cells Main Menu, 2D Metroidvania Fog-of-War Minimap & 2x2+3 HUD
+// DEAD PRISON — Dead Cells Main Menu, Strict Fog-of-War Tile Minimap & 2x2+3 HUD
 
 window.DP_UI = {
   input: {
@@ -314,7 +314,6 @@ window.DP_UI = {
     this._setText('gold-count', `${state.gold}`);
     this._setText('flask-count', `${state.flasks}`);
 
-    // Classic Dead Cells "0m 24s" timer format
     const secTotal = Math.floor(state.elapsedSec || 0);
     const mm = Math.floor(secTotal / 60);
     const ss = String(secTotal % 60).padStart(2, '0');
@@ -376,51 +375,64 @@ window.DP_UI = {
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`;
   },
 
-  // True 2D Multi-Tier Metroidvania Minimap with Fog-of-War Discovery (like screenshot!)
+  // STRICT FOG-OF-WAR MINIMAP: Shows ONLY tiles the player has actually explored! Zero unvisited hints!
   drawMinimap(level, playerX, playerY) {
     const canvas = document.getElementById('minimap-canvas');
-    if (!canvas || !level) return;
+    if (!canvas || !level || !level.explored) return;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    const COLS = level.cols;
+    const ROWS = level.rows;
     const pad = 4;
-    const sx = (canvas.width - pad * 2) / level.worldWidth;
-    const sy = (canvas.height - pad * 2) / level.worldHeight;
-    const T = window.DP_LEVEL_GEN.TILE;
+    const cellW = (canvas.width - pad * 2) / COLS;
+    const cellH = (canvas.height - pad * 2) / ROWS;
 
-    level.rooms.forEach((r) => {
-      const rx = Math.floor(pad + r.x * T * sx);
-      const ry = Math.floor(pad + r.y * T * sy);
-      const rw = Math.max(4, Math.floor(r.w * T * sx));
-      const rh = Math.max(4, Math.floor(r.h * T * sy));
+    const explored = level.explored;
+    const grid = level.grid;
 
-      if (!r.visited) {
-        // Subtle dark silhouette for unvisited rooms (classic Metroidvania hint)
-        ctx.fillStyle = r.type === 'boss' ? 'rgba(130, 35, 50, 0.28)' : 'rgba(55, 55, 95, 0.22)';
-        ctx.fillRect(rx, ry, rw, rh);
-        return;
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (!explored[y * COLS + x]) continue; // STRICTLY HIDDEN until explored!
+
+        const dx = Math.floor(pad + x * cellW);
+        const dy = Math.floor(pad + y * cellH);
+        const dw = Math.ceil(cellW);
+        const dh = Math.ceil(cellH);
+
+        if (grid[y][x] === 0) {
+          // Explored corridor interior
+          ctx.fillStyle = '#252d6e';
+          ctx.fillRect(dx, dy, dw, dh);
+        } else {
+          // Explored wall edge bordering an explored corridor (crisp Dead Cells blue-lavender outline!)
+          ctx.fillStyle = '#7e8cff';
+          ctx.fillRect(dx, dy, dw, dh);
+        }
       }
+    }
 
-      // Explored room: crisp Dead Cells blue-outlined corridor blocks!
-      ctx.fillStyle = r.type === 'boss' ? '#5e1d2b'
-        : r.type === 'treasure' ? '#634f1e'
-        : r.type === 'shop' ? '#492a66'
-        : '#242b66';
-      ctx.fillRect(rx, ry, rw, rh);
+    // Draw discovered POIs ONLY if their tile has been explored
+    const T = window.DP_LEVEL_GEN.TILE;
+    const drawDot = (wx, wy, color) => {
+      const tx = Math.floor(wx / T);
+      const ty = Math.floor(wy / T);
+      if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return;
+      if (!explored[ty * COLS + tx]) return;
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(pad + tx * cellW) - 1, Math.floor(pad + ty * cellH) - 1, 3, 3);
+    };
 
-      ctx.strokeStyle = r.type === 'boss' ? '#e04f5f'
-        : r.type === 'treasure' ? '#f2ca52'
-        : r.type === 'shop' ? '#b982e8'
-        : '#7c8cff';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
-    });
+    level.chests.forEach((c) => drawDot(c.x, c.y - 8, '#f2ca52'));
+    drawDot(level.merchant.x, level.merchant.y - 8, '#c77dff');
+    drawDot(level.altar.x, level.altar.y - 8, '#c77dff');
+    drawDot(level.bossSpawn.x, level.bossSpawn.y - 8, '#ff4d6d');
 
     // Player bright warm marker
-    const px = Math.floor(pad + playerX * sx);
-    const py = Math.floor(pad + playerY * sy);
-    ctx.fillStyle = '#fff5cc';
-    ctx.fillRect(px - 1, py - 1, 3, 3);
+    const ptx = playerX / T;
+    const pty = playerY / T;
+    ctx.fillStyle = '#fff9db';
+    ctx.fillRect(Math.floor(pad + ptx * cellW) - 1, Math.floor(pad + pty * cellH) - 1, 3, 3);
   },
 
   togglePauseModal(show) {
@@ -454,14 +466,14 @@ window.DP_UI = {
   showEndScreen(victory, stats) {
     const modal = document.getElementById('modal-end');
     if (!modal) return;
-    this._setText('end-title', victory ? 'ПОБЕДА НАД БИОМОМ!' : 'УЗНИК ПАЛ');
+    this._setText('end-title', victory ? 'ПОБЕДА! ЦИТАДЕЛЬ ПОКОРЕНА!' : 'УЗНИК ПАЛ');
     this._setText('end-desc', victory
-      ? 'Смотритель Бездны повержен! Цитадель содрогнулась.'
+      ? 'Все 3 биома и 3 босса повержены! Хранитель Времени пал перед тобой.'
       : 'Твоё тело рассыпалось, но клетки помнят путь...');
     const endStats = document.getElementById('end-stats');
     if (endStats) {
       endStats.innerHTML = `
-        <div>Биом: <b>${stats.biome}</b></div>
+        <div>Достигнут Биом: <b>${stats.biome} / 3</b></div>
         <div>Убито врагов: <b>${stats.kills}</b></div>
         <div>Идеальных парирований: <b>${stats.parries}</b></div>
         <div>Собрано золота / клеток: <b>${stats.gold} / ${stats.cells}</b></div>

@@ -1,4 +1,5 @@
-// DEAD PRISON — Core Phaser 3.80+ 2D Multi-Tier Metroidvania Action-Platformer Engine
+// DEAD PRISON — Core Phaser 3.80+ 3-Biome / 3-Boss Action-Platformer Engine
+// Closer high-detail camera zoom, grounded floor-anchored props, strict fog-of-war minimap, SnipSound audio
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -19,7 +20,6 @@ class GameScene extends Phaser.Scene {
     this.bossDefeated = false;
     this.hitstopTimer = 0;
     this.elapsedSec = (this.carryState && this.carryState.elapsedSec) || 0;
-    this.currentRoomId = null;
 
     this.input.addPointer(3);
     this.input.mouse.disableContextMenu();
@@ -29,14 +29,20 @@ class GameScene extends Phaser.Scene {
     }
 
     this.level = window.DP_LEVEL_GEN.generate(this.biomeIndex);
+    const bInfo = this.level.biomeInfo;
+    this.cameras.main.setBackgroundColor(bInfo.bgHex);
     this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.physics.world.gravity.y = window.DP_DATA.PHYSICS.GRAVITY;
 
-    // 3-LAYER WARM CASTLE PARALLAX
+    // 3-LAYER BIOME-SPECIFIC PARALLAX
     const camW = this.scale.width;
     const camH = this.scale.height;
-    this.bg1 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer1').setOrigin(0, 0).setScrollFactor(0).setDepth(0);
-    this.bg2 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer2').setOrigin(0, 0).setScrollFactor(0).setDepth(1);
+    this.bg1 = this.add.tileSprite(0, 0, camW, camH, `bg1_b${this.biomeIndex}`).setOrigin(0, 0).setScrollFactor(0).setDepth(0);
+    this.bg2 = this.add.tileSprite(0, 0, camW, camH, `bg2_b${this.biomeIndex}`).setOrigin(0, 0).setScrollFactor(0).setDepth(1);
+
+    const calcZoom = (w) => Math.max(1.55, Math.min(2.15, w / 480));
+    this.cameras.main.setZoom(calcZoom(camW));
+    this.cameras.main.roundPixels = true;
 
     this.scale.on('resize', (gameSize) => {
       if (this.bg1 && this.bg2) {
@@ -44,35 +50,35 @@ class GameScene extends Phaser.Scene {
         this.bg2.setSize(gameSize.width, gameSize.height);
       }
       if (this.cameras && this.cameras.main) {
-        this.cameras.main.setZoom(Math.max(1.0, Math.min(1.45, gameSize.width / 820)));
+        this.cameras.main.setZoom(calcZoom(gameSize.width));
       }
     });
 
-    // Warm golden dust motes floating in castle halls
+    // Atmospheric biome dust particles
     this.dustEmitter = this.add.particles(0, 0, 'pixel_dot', {
       x: { min: 0, max: this.level.worldWidth },
       y: { min: 80, max: this.level.worldHeight - 80 },
       lifespan: 4800,
       speedY: { min: -10, max: 10 },
       speedX: { min: -8, max: 8 },
-      scale: { start: 0.75, end: 0.2 },
+      scale: { start: 0.65, end: 0.2 },
       alpha: { start: 0.35, end: 0 },
-      tint: [0xf5d061, 0xe8dcc8],
+      tint: bInfo.dustTints,
       frequency: 90,
       quantity: 3
     }).setDepth(3);
 
-    // Lightweight deep solid castle masonry fills (no physics overhead!)
+    // Lightweight solid fills (biome-colored)
     const solidBg = this.add.graphics().setDepth(4);
-    solidBg.fillStyle(0x361c2c, 1);
-    this.level.solidFills.forEach((f) => {
-      solidBg.fillRect(f.x, f.y, f.w, f.h);
-    });
+    solidBg.fillStyle(bInfo.fillColor, 1);
+    this.level.solidFills.forEach((f) => solidBg.fillRect(f.x, f.y, f.w, f.h));
 
-    // Physics-enabled edge masonry blocks
+    // Biome-specific high-detail 32x32 edge masonry
     this.solidGroup = this.physics.add.staticGroup();
+    const stoneKey = `tile_stone_b${this.biomeIndex}`;
+    const topKey = `tile_top_b${this.biomeIndex}`;
     this.level.solidEdges.forEach((s) => {
-      this.solidGroup.create(s.x, s.y, s.topRim ? 'tile_stone_moss' : 'tile_stone').setDepth(4);
+      this.solidGroup.create(s.x, s.y, s.topRim ? topKey : stoneKey).setDepth(4);
     });
 
     // Golden-oak one-way ledge platforms
@@ -84,16 +90,16 @@ class GameScene extends Phaser.Scene {
       plat.body.checkCollision.right = false;
     });
 
-    // Castle Decor Props (banners, barrels, crates, alcove statues)
+    // Grounded Decor Props (origin 0.5, 1 -> sit cleanly on floor/platform, NEVER float!)
     this.bannerSprites = [];
     this.level.props.forEach((pr) => {
       if (pr.type === 'banner') {
-        const b = this.add.image(pr.x, pr.y, 'prop_banner_0').setDepth(3);
+        const b = this.add.image(pr.x, pr.y, 'prop_banner_0').setOrigin(0.5, 0).setDepth(3);
         this.bannerSprites.push({ sp: b, phase: Math.random() * 5 });
       } else if (pr.type === 'statue') {
-        this.add.image(pr.x, pr.y, 'prop_statue').setDepth(3);
+        this.add.image(pr.x, pr.y, 'prop_statue').setOrigin(0.5, 1).setDepth(3);
       } else {
-        this.add.image(pr.x, pr.y, `prop_${pr.type}`).setDepth(5);
+        this.add.image(pr.x, pr.y, `prop_${pr.type}`).setOrigin(0.5, 1).setDepth(5);
       }
     });
 
@@ -105,46 +111,46 @@ class GameScene extends Phaser.Scene {
         const spike = this.spikeGroup.create(sp.x, sp.y, key).setDepth(5);
         spike.body.setSize(14, 28);
       } else {
-        const spike = this.spikeGroup.create(sp.x, sp.y + 4, 'tile_spike').setDepth(5);
+        const spike = this.spikeGroup.create(sp.x, sp.y, 'tile_spike').setDepth(5);
         spike.body.setSize(26, 18);
         spike.body.setOffset(3, 14);
       }
     });
 
-    // Warm Wax Candles & Blue-Teal Braziers
+    // Grounded Wax Candles & Blue Braziers (origin 0.5, 1)
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
       const isBlue = !!t.blue;
-      const glow = this.add.circle(t.x, t.y - 4, isBlue ? 52 : 38, isBlue ? 0x3bc9db : 0xf59f00, isBlue ? 0.18 : 0.16).setDepth(2);
-      const sp = this.add.image(t.x, t.y, isBlue ? 'torch_blue_0' : 'torch_0').setDepth(5);
+      const glow = this.add.circle(t.x, t.y - 16, isBlue ? 50 : 34, isBlue ? 0x3bc9db : 0xf59f00, isBlue ? 0.18 : 0.16).setDepth(2);
+      const sp = this.add.image(t.x, t.y, isBlue ? 'torch_blue_0' : 'torch_0').setOrigin(0.5, 1).setDepth(5);
       this.torchSprites.push({ sp, glow, isBlue, phase: Math.random() * 10 });
     });
 
-    // Interactive Props
+    // Grounded Interactive Props (origin 0.5, 1 -> ZERO FLOATING CHESTS!)
     this.interactables = [];
     this.level.chests.forEach((c) => {
-      const sp = this.add.image(c.x, c.y, 'chest_closed').setDepth(6);
-      this.interactables.push({ type: 'chest', x: c.x, y: c.y, sprite: sp, opened: false, tier: c.tier });
+      const sp = this.add.image(c.x, c.y, 'chest_closed').setOrigin(0.5, 1).setDepth(6);
+      this.interactables.push({ type: 'chest', x: c.x, y: c.y - 12, sprite: sp, opened: false, tier: c.tier });
     });
 
-    const merchSp = this.add.image(this.level.merchant.x, this.level.merchant.y, 'merchant').setDepth(6);
-    this.interactables.push({ type: 'merchant', x: this.level.merchant.x, y: this.level.merchant.y, sprite: merchSp, used: false });
+    const merchSp = this.add.image(this.level.merchant.x, this.level.merchant.y, 'merchant').setOrigin(0.5, 1).setDepth(6);
+    this.interactables.push({ type: 'merchant', x: this.level.merchant.x, y: this.level.merchant.y - 18, sprite: merchSp, used: false });
 
-    const altarSp = this.add.image(this.level.altar.x, this.level.altar.y, 'altar').setDepth(6);
-    this.interactables.push({ type: 'altar', x: this.level.altar.x, y: this.level.altar.y, sprite: altarSp, used: false });
+    const altarSp = this.add.image(this.level.altar.x, this.level.altar.y, 'altar').setOrigin(0.5, 1).setDepth(6);
+    this.interactables.push({ type: 'altar', x: this.level.altar.x, y: this.level.altar.y - 20, sprite: altarSp, used: false });
 
     this.bossGate = this.physics.add.staticImage(this.level.bossGateX, this.level.bossGateY, 'boss_gate').setDepth(9);
     this.bossGate.setVisible(false);
     this.bossGate.body.enable = false;
 
-    this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal_0').setDepth(7).setVisible(false);
-    this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y, sprite: this.portalSprite, active: false });
+    this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal_0').setOrigin(0.5, 1).setDepth(7).setVisible(false);
+    this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y - 24, sprite: this.portalSprite, active: false });
 
-    // ---- PLAYER SETUP ----
+    // ---- PLAYER SETUP (48x48 high-detail hero) ----
     this._initPlayerState();
     this.player = this.physics.add.sprite(this.level.spawn.x, this.level.spawn.y, 'hero_idle_0').setDepth(15);
-    this.player.body.setSize(22, 42);
-    this.player.body.setOffset(21, 16);
+    this.player.body.setSize(18, 36);
+    this.player.body.setOffset(15, 11);
     this.player.setCollideWorldBounds(true);
 
     this.scarfGraphics = this.add.graphics().setDepth(14);
@@ -155,7 +161,7 @@ class GameScene extends Phaser.Scene {
 
     this.parryFx = this.add.image(this.player.x, this.player.y, 'parry_fx').setDepth(16).setVisible(false);
 
-    // ---- ENEMIES & COLLISIONS ----
+    // ---- ENEMIES & BIOME BOSS ----
     this.enemyEntities = [];
     this.enemySpriteGroup = this.physics.add.group();
     this.level.enemies.forEach((e) => {
@@ -164,7 +170,7 @@ class GameScene extends Phaser.Scene {
       this.enemySpriteGroup.add(ent.sprite);
     });
 
-    this.bossEntity = new window.EnemyEntity(this, this.level.bossSpawn.x, this.level.bossSpawn.y, 'boss', this.biomeIndex);
+    this.bossEntity = new window.EnemyEntity(this, this.level.bossSpawn.x, this.level.bossSpawn.y, bInfo.bossType, this.biomeIndex);
     this.enemyEntities.push(this.bossEntity);
     this.enemySpriteGroup.add(this.bossEntity.sprite);
 
@@ -195,8 +201,7 @@ class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.dropsGroup, (pl, drop) => this._collectDrop(drop), null, this);
 
     this.cameras.main.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
-    this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setZoom(Math.max(1.0, Math.min(1.45, camW / 820)));
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
 
     this.keys = this.input.keyboard.addKeys({
       left: Phaser.Input.Keyboard.KeyCodes.A,
@@ -232,9 +237,12 @@ class GameScene extends Phaser.Scene {
     if (!this.gameStarted) {
       this.physics.pause();
     } else {
-      window.DP_AUDIO.playMusic('explore');
+      window.DP_AUDIO.playMusic(`explore_${this.biomeIndex}`);
+      this.spawnFloatingText(this.player.x, this.player.y - 46, `БИОМ ${this.biomeIndex}: ${bInfo.name}`, '#f5d061');
     }
 
+    // Reveal initial spawn area on fog-of-war minimap
+    this._revealFogAroundPlayer();
     window.DP_UI.showBossBar(false);
     this._syncHUD();
   }
@@ -297,7 +305,8 @@ class GameScene extends Phaser.Scene {
     this.gameStarted = true;
     this.isPaused = false;
     this.physics.resume();
-    window.DP_AUDIO.playMusic('explore');
+    window.DP_AUDIO.playMusic(`explore_${this.biomeIndex}`);
+    this.spawnFloatingText(this.player.x, this.player.y - 46, `БИОМ ${this.biomeIndex}: ${this.level.biomeInfo.name}`, '#f5d061');
   }
 
   update(time, delta) {
@@ -321,7 +330,6 @@ class GameScene extends Phaser.Scene {
       window.DP_AUDIO.toggleMute();
     }
 
-    // 2D Parallax (horizontal + subtle vertical depth)
     const camX = this.cameras.main.scrollX;
     const camY = this.cameras.main.scrollY;
     this.bg1.tilePositionX = camX * 0.15;
@@ -342,7 +350,6 @@ class GameScene extends Phaser.Scene {
       this.portalSprite.setTexture(`portal_${Math.floor((time * 0.005) % 2)}`);
     }
 
-    // Timers
     if (this.dropThroughTimer > 0) this.dropThroughTimer -= dtMs;
     if (this.rollCooldown > 0) this.rollCooldown -= dtMs;
     if (this.invulnTimer > 0) this.invulnTimer -= dtMs;
@@ -388,17 +395,18 @@ class GameScene extends Phaser.Scene {
     this._handlePlayerActions();
     this._updateHeroAnimation(dtMs);
     this._updateScarf();
-    this._updateRoomDiscovery();
+    this._revealFogAroundPlayer();
 
     for (let i = this.enemyEntities.length - 1; i >= 0; i--) {
       const e = this.enemyEntities[i];
       if (e.alive) e.update(dt, this.player);
     }
 
-    // Lower-East Boss Arena Trigger
+    // Boss Arena Trigger (works for any Biome's boss arena position)
     if (!this.bossFightActive && !this.bossDefeated
       && this.player.x >= this.level.bossArenaStartX
-      && this.player.y >= this.level.bossArenaMinY) {
+      && this.player.y >= this.level.bossArenaMinY
+      && this.player.y <= this.level.bossArenaMaxY) {
       this._startBossFight();
     }
 
@@ -408,18 +416,41 @@ class GameScene extends Phaser.Scene {
     window.DP_UI.consumeInputFlags();
   }
 
-  _updateRoomDiscovery() {
+  // Strict tile-by-tile fog-of-war revelation (only uncovers tiles within immediate player sightline)
+  _revealFogAroundPlayer() {
     const T = window.DP_LEVEL_GEN.TILE;
-    const tx = this.player.x / T;
-    const ty = this.player.y / T;
-    for (const r of this.level.rooms) {
-      if (tx >= r.x && tx <= r.x + r.w && ty >= r.y && ty <= r.y + r.h) {
-        if (!r.visited) {
-          r.visited = true;
-          this.spawnFloatingText(this.player.x, this.player.y - 54, r.name, '#f5d061');
+    const COLS = this.level.cols;
+    const ROWS = this.level.rows;
+    const ptx = Math.floor(this.player.x / T);
+    const pty = Math.floor(this.player.y / T);
+    const grid = this.level.grid;
+    const explored = this.level.explored;
+
+    const rx = 7;
+    const ry = 5;
+    for (let dy = -ry; dy <= ry; dy++) {
+      for (let dx = -rx; dx <= rx; dx++) {
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1.05) continue;
+        const tx = ptx + dx;
+        const ty = pty + dy;
+        if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) continue;
+        if (grid[ty][tx] === 0) {
+          explored[ty * COLS + tx] = 1;
+          // Also mark immediate bordering wall tiles as explored so corridors have crisp blue edges
+          if (ty > 0 && grid[ty - 1][tx] === 1) explored[(ty - 1) * COLS + tx] = 1;
+          if (ty < ROWS - 1 && grid[ty + 1][tx] === 1) explored[(ty + 1) * COLS + tx] = 1;
+          if (tx > 0 && grid[ty][tx - 1] === 1) explored[ty * COLS + (tx - 1)] = 1;
+          if (tx < COLS - 1 && grid[ty][tx + 1] === 1) explored[ty * COLS + (tx + 1)] = 1;
         }
-        this.currentRoomId = r.id;
-        break;
+      }
+    }
+
+    for (const r of this.level.rooms) {
+      if (!r.visited && ptx >= r.x && ptx <= r.x + r.w && pty >= r.y && pty <= r.y + r.h) {
+        r.visited = true;
+        if (r.id !== 'start') {
+          this.spawnFloatingText(this.player.x, this.player.y - 48, r.name, '#f5d061');
+        }
       }
     }
   }
@@ -430,7 +461,7 @@ class GameScene extends Phaser.Scene {
 
     if (onFloor && !this.wasOnFloor) {
       this.landAnimTimer = 110;
-      this._spawnJumpPuff(this.player.x, this.player.y + 22, 5);
+      this._spawnJumpPuff(this.player.x, this.player.y + 20, 5);
     }
     this.wasOnFloor = onFloor;
     if (onFloor) this.jumpsLeft = 2;
@@ -481,7 +512,7 @@ class GameScene extends Phaser.Scene {
         this.player.setVelocityY(isSecond ? P.JUMP_2 : P.JUMP_1);
         this.jumpsLeft--;
         window.DP_AUDIO.playSFX('jump');
-        if (isSecond) this._spawnJumpPuff(this.player.x, this.player.y + 20, 8);
+        if (isSecond) this._spawnJumpPuff(this.player.x, this.player.y + 18, 8);
       }
     }
   }
@@ -562,7 +593,6 @@ class GameScene extends Phaser.Scene {
       const landed = enemy.takeDamage(dmg, isCrit, this.facing > 0, false, w.shieldBreak);
       if (landed) {
         window.DP_AUDIO.playSFX(isCrit ? 'crit' : 'hit');
-        // Crisp Dead Cells combat impact ring!
         this._spawnImpactRing(enemy.sprite.x, enemy.sprite.y, isCrit || this.comboStep === 3 ? 0x69db7c : 0xf5d061);
 
         if (this.pState.rallyHp > this.pState.hp) {
@@ -674,8 +704,9 @@ class GameScene extends Phaser.Scene {
     this.time.delayedCall(160, () => { if (box.active) box.destroy(); });
   }
 
-  spawnEnemyProjectile(owner, x, y, vx, vy, dmg, tint) {
-    const p = this.enemyProjectiles.create(x, y, 'arrow').setDepth(14).setTint(tint);
+  spawnEnemyProjectile(owner, x, y, vx, vy, dmg, tint, texKey = 'arrow') {
+    const p = this.enemyProjectiles.create(x, y, texKey).setDepth(14);
+    if (texKey === 'arrow') p.setTint(tint);
     p.body.setAllowGravity(false);
     p.setVelocity(vx, vy);
     p.setFlipX(vx < 0);
@@ -725,7 +756,7 @@ class GameScene extends Phaser.Scene {
     this.spawnFloatingText(this.player.x, this.player.y - 44, 'ПАРИРОВАНИЕ! +10 HP', '#f5d061');
 
     if (reflectedProj && reflectedProj.active) {
-      const ref = this.playerProjectiles.create(reflectedProj.x, reflectedProj.y, 'arrow').setDepth(14).setTint(0xf5d061);
+      const ref = this.playerProjectiles.create(reflectedProj.x, reflectedProj.y, reflectedProj.texture.key).setDepth(14).setTint(0xf5d061);
       ref.body.setAllowGravity(false);
       ref.setVelocity(-reflectedProj.body.velocity.x * 1.4, -reflectedProj.body.velocity.y * 1.4);
       ref.setFlipX(ref.body.velocity.x < 0);
@@ -761,7 +792,7 @@ class GameScene extends Phaser.Scene {
   damagePlayer(amount, sourceX) {
     if (this.invulnTimer > 0 || this.rollTimer > 0) return;
     const P = window.DP_DATA.PHYSICS;
-    const finalDmg = this.hardcore ? Math.round(amount * 1.5) : amount;
+    const finalDmg = this.hardcore ? Math.round(amount * 1.5) : Math.round(amount);
 
     if (this.flaskDrinkTimer > 0) {
       this.flaskDrinkTimer = 0;
@@ -785,6 +816,7 @@ class GameScene extends Phaser.Scene {
     if (this.pState.hp <= 0) {
       this.physics.pause();
       window.DP_AUDIO.stopMusic();
+      window.DP_AUDIO.playSFX('gameover');
       window.DP_UI.showEndScreen(false, {
         biome: this.biomeIndex,
         kills: this.pState.kills,
@@ -807,13 +839,31 @@ class GameScene extends Phaser.Scene {
       this.bossFightActive = false;
       this.bossDefeated = true;
       window.DP_UI.showBossBar(false);
-      window.DP_AUDIO.playMusic('explore');
+      window.DP_AUDIO.playSFX('victory');
       this.bossGate.setVisible(false);
       this.bossGate.body.enable = false;
-      this.portalSprite.setVisible(true);
-      const pInt = this.interactables.find((i) => i.type === 'portal');
-      if (pInt) pInt.active = true;
-      this.spawnFloatingText(this.player.x, this.player.y - 54, 'СМОТРИТЕЛЬ ПОВЕРЖЕН!', '#f5d061');
+
+      if (this.biomeIndex >= 3) {
+        // Final Boss (Biome 3: Time Keeper) defeated -> Full Victory!
+        window.DP_AUDIO.stopMusic();
+        this.time.delayedCall(900, () => {
+          this.physics.pause();
+          window.DP_UI.showEndScreen(true, {
+            biome: this.biomeIndex,
+            kills: this.pState.kills,
+            parries: this.pState.parries,
+            gold: this.pState.gold,
+            cells: this.pState.cells
+          });
+        });
+      } else {
+        // Open Portal to next Biome (2 or 3)!
+        window.DP_AUDIO.playMusic(`explore_${this.biomeIndex}`);
+        this.portalSprite.setVisible(true);
+        const pInt = this.interactables.find((i) => i.type === 'portal');
+        if (pInt) pInt.active = true;
+        this.spawnFloatingText(this.player.x, this.player.y - 54, `${this.level.biomeInfo.bossTitle} ПОВЕРЖЕН!`, '#f5d061');
+      }
     }
   }
 
@@ -821,10 +871,10 @@ class GameScene extends Phaser.Scene {
     this.bossFightActive = true;
     this.bossGate.setVisible(true);
     this.bossGate.body.enable = true;
-    window.DP_UI.showBossBar(true, 'СМОТРИТЕЛЬ БЕЗДНЫ');
+    window.DP_UI.showBossBar(true, this.level.biomeInfo.bossTitle);
     window.DP_UI.updateBossBar(this.bossEntity.hp, this.bossEntity.maxHp);
     window.DP_AUDIO.playSFX('boss_roar');
-    window.DP_AUDIO.playMusic('boss');
+    window.DP_AUDIO.playMusic(`boss_${this.biomeIndex}`);
     this.cameras.main.shake(220, 0.009);
   }
 
@@ -889,8 +939,10 @@ class GameScene extends Phaser.Scene {
     if (closest.type === 'chest') hint = '[E] Открыть Кованый Сундук';
     else if (closest.type === 'merchant') hint = closest.used ? 'Торговец: товар распродан' : '[E] Торговец: Купить Флягу + Оружие (40 золота)';
     else if (closest.type === 'altar') hint = closest.used ? 'Алтарь Мутаций иссяк' : '[E] Алтарь Мутаций (выбрать 1 из 3)';
-    else if (closest.type === 'portal') hint = `[E] Войти в Портал (Биом ${this.biomeIndex + 1})`;
-    else if (closest.type === 'loot') {
+    else if (closest.type === 'portal') {
+      const nextB = window.DP_DATA.BIOMES[this.biomeIndex + 1];
+      hint = `[E] Портал → Биом ${this.biomeIndex + 1}: ${nextB ? nextB.name : ''}`;
+    } else if (closest.type === 'loot') {
       const cur = this.pState[closest.slot];
       hint = `[E] Взять ${closest.item.name} (вместо ${cur.name}) — ${closest.item.desc}`;
     }
@@ -936,7 +988,8 @@ class GameScene extends Phaser.Scene {
       window.DP_AUDIO.playSFX('pickup');
       this.spawnFloatingText(this.player.x, this.player.y - 36, `ЭКИПИРОВАНО: ${it.item.name}`, '#f5d061');
     } else if (it.type === 'portal' && it.active) {
-      this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + 30);
+      this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + 35);
+      this.pState.flasks = this.pState.maxFlasks;
       this.pState.elapsedSec = this.elapsedSec;
       this.scene.restart({ biomeIndex: this.biomeIndex + 1, carryState: this.pState, hardcore: this.hardcore });
     }
@@ -1006,13 +1059,7 @@ class GameScene extends Phaser.Scene {
 
   _spawnImpactRing(x, y, color = 0x69db7c) {
     const ring = this.add.circle(x, y, 16, 0x000000, 0).setStrokeStyle(3, color, 0.9).setDepth(22);
-    this.tweens.add({
-      targets: ring,
-      scale: 2.6,
-      alpha: 0,
-      duration: 210,
-      onComplete: () => ring.destroy()
-    });
+    this.tweens.add({ targets: ring, scale: 2.5, alpha: 0, duration: 210, onComplete: () => ring.destroy() });
   }
 
   _spawnAfterimage() {
@@ -1025,7 +1072,7 @@ class GameScene extends Phaser.Scene {
   }
 
   _updateScarf() {
-    const anchorX = this.player.x - this.facing * 6;
+    const anchorX = this.player.x - this.facing * 5;
     const anchorY = this.player.y - 6;
     this.scarfNodes[0].x = anchorX;
     this.scarfNodes[0].y = anchorY;
@@ -1042,8 +1089,8 @@ class GameScene extends Phaser.Scene {
     for (let i = 0; i < this.scarfNodes.length - 1; i++) {
       const a = this.scarfNodes[i];
       const b = this.scarfNodes[i + 1];
-      const w = Math.max(2, 6 - i * 0.6);
-      this.scarfGraphics.lineStyle(w + 2, 0x140b12, 1);
+      const w = Math.max(2, 5.5 - i * 0.55);
+      this.scarfGraphics.lineStyle(w + 2, 0x120812, 1);
       this.scarfGraphics.lineBetween(a.x, a.y, b.x, b.y);
       this.scarfGraphics.lineStyle(w, i < 2 ? 0xe3495b : 0xb8253b, 1);
       this.scarfGraphics.lineBetween(a.x, a.y, b.x, b.y);
@@ -1054,7 +1101,7 @@ class GameScene extends Phaser.Scene {
     const p = this.add.particles(x, y, 'pixel_dot', {
       speed: { min: 25, max: 80 },
       angle: { min: 155, max: 385 },
-      scale: { start: 1.3, end: 0 },
+      scale: { start: 1.2, end: 0 },
       alpha: { start: 0.8, end: 0 },
       tint: 0xe8dcc8,
       lifespan: 250,
@@ -1074,7 +1121,7 @@ class GameScene extends Phaser.Scene {
       speed: { min: 65, max: 240 },
       angle: { min: 175, max: 365 },
       gravityY: 540,
-      scale: { start: 1.5, end: 0.4 },
+      scale: { start: 1.35, end: 0.35 },
       tint: [0x9e151f, 0xd62828, 0x6b0b12, 0xb8141f],
       lifespan: 480,
       emitting: false
@@ -1086,15 +1133,15 @@ class GameScene extends Phaser.Scene {
   spawnFloatingText(x, y, msg, color = '#f8f5ef') {
     const txt = this.add.text(x, y, msg, {
       fontFamily: 'Segoe UI, sans-serif',
-      fontSize: '15px',
+      fontSize: '13px',
       fontStyle: 'bold',
       color,
-      stroke: '#140b12',
+      stroke: '#120812',
       strokeThickness: 3
     }).setOrigin(0.5).setDepth(30);
     this.tweens.add({
       targets: txt,
-      y: y - 30,
+      y: y - 28,
       alpha: 0,
       duration: 740,
       onComplete: () => txt.destroy()
