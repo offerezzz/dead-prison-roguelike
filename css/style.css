@@ -22,6 +22,22 @@ html, body {
   display: none !important;
 }
 
+#error-banner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 999;
+  background: rgba(40, 10, 14, 0.95);
+  border: 2px solid #e04352;
+  color: #ffccd5;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-family: monospace;
+  max-width: 90vw;
+  word-break: break-word;
+}
+
 #game-container {
   position: fixed;
   inset: 0;
@@ -185,7 +201,7 @@ html, body {
 }
 
 /* =========================================================
-   IN-GAME HUD (Dead Cells flat layout — ZERO OVERLAP on mobile!)
+   IN-GAME HUD
    ========================================================= */
 #hud-overlay {
   position: fixed;
@@ -235,7 +251,7 @@ html, body {
 
 #hp-bar-wrap {
   position: relative;
-  width: min(300px, 46vw);
+  width: min(300px, 44vw);
   height: 14px;
   background: #17121c;
   border: 2px solid #2b2633;
@@ -326,7 +342,6 @@ html, body {
   background: radial-gradient(circle at 35% 35%, #ffe680, #d98a16 75%);
 }
 
-/* Classic Left Square Flask Slot */
 .dc-flask-btn {
   position: relative;
   width: 38px;
@@ -361,7 +376,6 @@ html, body {
   font-weight: 700;
 }
 
-/* BOSS HUD */
 #boss-hud {
   position: fixed;
   top: 28px;
@@ -396,7 +410,6 @@ html, body {
   transition: width 0.1s linear;
 }
 
-/* TOP RIGHT: Compact Fog-of-War Minimap + Timer */
 #hud-top-right {
   position: fixed;
   top: 6px;
@@ -446,7 +459,6 @@ html, body {
   pointer-events: auto;
 }
 
-/* INTERACT TOAST */
 #interact-toast {
   position: fixed;
   bottom: 120px;
@@ -463,11 +475,10 @@ html, body {
   pointer-events: none;
 }
 
-/* BOTTOM LEFT: Flat Neutral Translucent Joystick */
 #stick-zone {
   position: fixed;
   bottom: 14px;
-  left: 28px;
+  left: 24px;
   width: 92px;
   height: 92px;
   pointer-events: auto;
@@ -507,7 +518,6 @@ html, body {
   line-height: 1;
 }
 
-/* BOTTOM RIGHT: Dead Cells Square Action Tiles (guaranteed zero overlap even on 280px-tall phone landscape!) */
 .dc-slot {
   background: rgba(24, 20, 32, 0.78);
   border: 2px solid #635c73;
@@ -570,62 +580,27 @@ html, body {
   pointer-events: none;
 }
 
-/* Far right column: Jump (bottom), Roll (mid), Interact (top — stays safely below minimap!) */
-#btn-jump {
-  right: 16px;
-  bottom: 10px;
-  width: 44px;
-  height: 44px;
-}
+#btn-jump { right: 16px; bottom: 10px; width: 44px; height: 44px; }
+#btn-roll { right: 16px; bottom: 66px; width: 44px; height: 44px; }
+#btn-interact { right: 16px; bottom: 122px; width: 40px; height: 40px; opacity: 0.6; }
+#btn-interact.highlight-interact { opacity: 1; border-color: #d9a441; background: rgba(74, 52, 22, 0.9); }
 
-#btn-roll {
-  right: 16px;
-  bottom: 66px;
-  width: 44px;
-  height: 44px;
-}
+#btn-offhand { right: 76px; bottom: 66px; width: 42px; height: 42px; }
+#btn-attack { right: 132px; bottom: 66px; width: 44px; height: 44px; }
+#btn-skill2 { right: 88px; bottom: 10px; width: 42px; height: 42px; }
+#btn-skill1 { right: 144px; bottom: 10px; width: 42px; height: 42px; }
 
-#btn-interact {
-  right: 16px;
-  bottom: 122px;
-  width: 40px;
-  height: 40px;
-  opacity: 0.6;
-}
-
-#btn-interact.highlight-interact {
-  opacity: 1;
-  border-color: #d9a441;
-  background: rgba(74, 52, 22, 0.9);
-}
-
-/* Inner 2x2 grid (strictly >= 14px gap, never clips bottom) */
-#btn-offhand {
-  right: 76px;
-  bottom: 66px;
-  width: 42px;
-  height: 42px;
-}
-
-#btn-attack {
-  right: 132px;
-  bottom: 66px;
-  width: 44px;
-  height: 44px;
-}
-
-#btn-skill2 {
-  right: 88px;
-  bottom: 10px;
-  width: 42px;
-  height: 42px;
-}
-
-#btn-skill1 {
-  right: 144px;
-  bottom: 10px;
-  width: 42px;
-  height: 42px;
+/* Portrait / narrow phone layout: strictly prevent joystick-button overlap */
+@media (max-width: 520px) {
+  #stick-zone { left: 10px; bottom: 14px; width: 78px; height: 78px; }
+  #stick-base { width: 78px; height: 78px; }
+  #btn-jump { right: 10px; bottom: 10px; width: 40px; height: 40px; }
+  #btn-roll { right: 10px; bottom: 58px; width: 40px; height: 40px; }
+  #btn-interact { right: 10px; bottom: 106px; width: 38px; height: 38px; }
+  #btn-offhand { right: 58px; bottom: 58px; width: 38px; height: 38px; }
+  #btn-attack { right: 104px; bottom: 58px; width: 40px; height: 40px; }
+  #btn-skill2 { right: 58px; bottom: 10px; width: 38px; height: 38px; }
+  #btn-skill1 { right: 104px; bottom: 10px; width: 38px; height: 38px; }
 }
 
 /* MODALS */
@@ -650,97 +625,15 @@ html, body {
   text-align: center;
 }
 
-.wide-card {
-  max-width: 640px;
-}
-
-.title-eyebrow {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  color: #c9a66b;
-  margin-bottom: 4px;
-}
-
-.primary-btn {
-  padding: 9px 20px;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  color: #f8f2e8;
-  background: #9e2a2b;
-  border: 2px solid #c95b5b;
-  border-radius: 3px;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.secondary-btn {
-  padding: 9px 16px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #dcd3c8;
-  background: #2e2433;
-  border: 1px solid #5e5066;
-  border-radius: 3px;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.modal-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 14px;
-}
-
-.muted {
-  color: #afa49a;
-  font-size: 13px;
-  margin-top: 6px;
-}
-
-.mutation-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.mut-card {
-  background: #271e2c;
-  border: 2px solid #5e4b69;
-  border-radius: 3px;
-  padding: 10px;
-  cursor: pointer;
-  pointer-events: auto;
-  text-align: left;
-}
-
-.mut-card:hover {
-  border-color: #c9a66b;
-  background: #33273a;
-}
-
-.mut-card h3 {
-  font-size: 13px;
-  color: #ebd6b5;
-  margin-bottom: 5px;
-}
-
-.mut-card p {
-  font-size: 11px;
-  color: #c9bfb4;
-  line-height: 1.35;
-}
-
-.end-stats {
-  margin: 12px 0 16px;
-  padding: 10px;
-  background: #151018;
-  border: 1px solid #3f3545;
-  font-size: 12px;
-  line-height: 1.7;
-  color: #e4dcd0;
-}
+.wide-card { max-width: 640px; }
+.title-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #c9a66b; margin-bottom: 4px; }
+.primary-btn { padding: 9px 20px; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #f8f2e8; background: #9e2a2b; border: 2px solid #c95b5b; border-radius: 3px; cursor: pointer; pointer-events: auto; }
+.secondary-btn { padding: 9px 16px; font-size: 12px; font-weight: 700; color: #dcd3c8; background: #2e2433; border: 1px solid #5e5066; border-radius: 3px; cursor: pointer; pointer-events: auto; }
+.modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.muted { color: #afa49a; font-size: 13px; margin-top: 6px; }
+.mutation-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.mut-card { background: #271e2c; border: 2px solid #5e4b69; border-radius: 3px; padding: 10px; cursor: pointer; pointer-events: auto; text-align: left; }
+.mut-card:hover { border-color: #c9a66b; background: #33273a; }
+.mut-card h3 { font-size: 13px; color: #ebd6b5; margin-bottom: 5px; }
+.mut-card p { font-size: 11px; color: #c9bfb4; line-height: 1.35; }
+.end-stats { margin: 12px 0 16px; padding: 10px; background: #151018; border: 1px solid #3f3545; font-size: 12px; line-height: 1.7; color: #e4dcd0; }

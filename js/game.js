@@ -1,7 +1,21 @@
 // DEAD PRISON — Core Phaser 3.80+ 3-Biome / 3-Boss Action-Platformer Engine
-// Uses Phaser.CANVAS for 100% reliable mobile rendering (no WebGL context loss) + safe startup queue
+// Crash-safe diagnostics + centered parallax under camera zoom + Phaser.CANVAS mobile rendering
 
 window.DP_PENDING_START = { started: false, hardcore: false };
+
+function dpReportError(tag, err) {
+  const msg = `[${tag}] ${err && err.message ? err.message : String(err)}`;
+  console.error(msg, err);
+  const el = document.getElementById('error-banner');
+  if (el) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+}
+
+window.addEventListener('error', (e) => {
+  dpReportError('JS', e.error || e.message);
+});
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -15,6 +29,14 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
+    try {
+      this._createSafe();
+    } catch (err) {
+      dpReportError('CREATE', err);
+    }
+  }
+
+  _createSafe() {
     window.DP_SCENE = this;
     this.isPaused = false;
     this.gameStarted = !!this.carryState || window.DP_PENDING_START.started;
@@ -40,39 +62,29 @@ class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.physics.world.gravity.y = window.DP_DATA.PHYSICS.GRAVITY;
 
-    // 3-LAYER BIOME-SPECIFIC PARALLAX
-    const camW = this.scale.width;
-    const camH = this.scale.height;
-    this.bg1 = this.add.tileSprite(0, 0, camW, camH, `bg1_b${this.biomeIndex}`).setOrigin(0, 0).setScrollFactor(0).setDepth(0);
-    this.bg2 = this.add.tileSprite(0, 0, camW, camH, `bg2_b${this.biomeIndex}`).setOrigin(0, 0).setScrollFactor(0).setDepth(1);
+    // 3-LAYER BIOME-SPECIFIC PARALLAX (centered so camera zoom never clips edges!)
+    const camW = Math.max(320, this.scale.width);
+    const camH = Math.max(240, this.scale.height);
+    this.bg1 = this.add.tileSprite(camW / 2, camH / 2, camW, camH, `bg1_b${this.biomeIndex}`)
+      .setOrigin(0.5, 0.5).setScrollFactor(0).setDepth(0);
+    this.bg2 = this.add.tileSprite(camW / 2, camH / 2, camW, camH, `bg2_b${this.biomeIndex}`)
+      .setOrigin(0.5, 0.5).setScrollFactor(0).setDepth(1);
 
-    const calcZoom = (w) => Math.max(1.45, Math.min(2.0, w / 500));
+    const calcZoom = (w) => Math.max(1.35, Math.min(1.9, w / 520));
     this.cameras.main.setZoom(calcZoom(camW));
     this.cameras.main.roundPixels = true;
 
     this.scale.on('resize', (gameSize) => {
       if (this.bg1 && this.bg2) {
+        this.bg1.setPosition(gameSize.width / 2, gameSize.height / 2);
         this.bg1.setSize(gameSize.width, gameSize.height);
+        this.bg2.setPosition(gameSize.width / 2, gameSize.height / 2);
         this.bg2.setSize(gameSize.width, gameSize.height);
       }
       if (this.cameras && this.cameras.main) {
         this.cameras.main.setZoom(calcZoom(gameSize.width));
       }
     });
-
-    // Atmospheric biome dust particles
-    this.dustEmitter = this.add.particles(0, 0, 'pixel_dot', {
-      x: { min: 0, max: this.level.worldWidth },
-      y: { min: 80, max: this.level.worldHeight - 80 },
-      lifespan: 4800,
-      speedY: { min: -10, max: 10 },
-      speedX: { min: -8, max: 8 },
-      scale: { start: 0.65, end: 0.2 },
-      alpha: { start: 0.35, end: 0 },
-      tint: bInfo.dustTints,
-      frequency: 110,
-      quantity: 2
-    }).setDepth(3);
 
     // Lightweight solid fills (biome-colored)
     const solidBg = this.add.graphics().setDepth(4);
@@ -96,7 +108,7 @@ class GameScene extends Phaser.Scene {
       plat.body.checkCollision.right = false;
     });
 
-    // Grounded Decor Props (origin 0.5, 1 -> sit cleanly on floor/platform)
+    // Grounded Decor Props (origin 0.5, 1)
     this.bannerSprites = [];
     this.level.props.forEach((pr) => {
       if (pr.type === 'banner') {
@@ -174,6 +186,7 @@ class GameScene extends Phaser.Scene {
       const ent = new window.EnemyEntity(this, e.x, e.y, e.type, this.biomeIndex);
       this.enemyEntities.push(ent);
       this.enemySpriteGroup.add(ent.sprite);
+      if (ent.cfg.flying) ent.sprite.body.setAllowGravity(false);
     });
 
     this.bossEntity = new window.EnemyEntity(this, this.level.bossSpawn.x, this.level.bossSpawn.y, bInfo.bossType, this.biomeIndex);
@@ -325,7 +338,15 @@ class GameScene extends Phaser.Scene {
 
   update(time, delta) {
     if (!this.sceneReady || !this.gameStarted || this.isPaused) return;
+    try {
+      this._updateSafe(time, delta);
+    } catch (err) {
+      dpReportError('UPDATE', err);
+      this.isPaused = true;
+    }
+  }
 
+  _updateSafe(time, delta) {
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= delta;
       if (this.hitstopTimer <= 0) this.physics.resume();
@@ -1075,8 +1096,7 @@ class GameScene extends Phaser.Scene {
     const ghost = this.add.image(this.player.x, this.player.y, this.player.texture.key)
       .setFlipX(this.player.flipX)
       .setDepth(13)
-      .setAlpha(0.42)
-      .setTint(0x9c8a7e);
+      .setAlpha(0.42);
     this.tweens.add({ targets: ghost, alpha: 0, duration: 180, onComplete: () => ghost.destroy() });
   }
 
@@ -1106,18 +1126,18 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  _spawnJumpPuff(x, y, count = 8) {
-    const p = this.add.particles(x, y, 'pixel_dot', {
-      speed: { min: 25, max: 80 },
-      angle: { min: 155, max: 385 },
-      scale: { start: 1.2, end: 0 },
-      alpha: { start: 0.8, end: 0 },
-      tint: 0xe8dcc8,
-      lifespan: 250,
-      emitting: false
-    }).setDepth(16);
-    p.explode(count);
-    this.time.delayedCall(280, () => p.destroy());
+  _spawnJumpPuff(x, y, count = 6) {
+    for (let i = 0; i < count; i++) {
+      const dot = this.add.rectangle(x + Phaser.Math.Between(-10, 10), y, 4, 4, 0xe8dcc8).setDepth(16);
+      this.tweens.add({
+        targets: dot,
+        x: dot.x + Phaser.Math.Between(-22, 22),
+        y: dot.y - Phaser.Math.Between(4, 16),
+        alpha: 0,
+        duration: 240,
+        onComplete: () => dot.destroy()
+      });
+    }
   }
 
   _spawnFireTrail(x, y) {
@@ -1125,18 +1145,21 @@ class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: f, alpha: 0, scale: 0.2, duration: 280, onComplete: () => f.destroy() });
   }
 
-  spawnBlood(x, y, count = 14) {
-    const p = this.add.particles(x, y, 'pixel_dot', {
-      speed: { min: 65, max: 240 },
-      angle: { min: 175, max: 365 },
-      gravityY: 540,
-      scale: { start: 1.35, end: 0.35 },
-      tint: [0x9e151f, 0xd62828, 0x6b0b12, 0xb8141f],
-      lifespan: 480,
-      emitting: false
-    }).setDepth(18);
-    p.explode(count);
-    this.time.delayedCall(520, () => p.destroy());
+  spawnBlood(x, y, count = 12) {
+    const colors = [0x9e151f, 0xd62828, 0x6b0b12, 0xb8141f];
+    const n = Math.min(20, count);
+    for (let i = 0; i < n; i++) {
+      const c = colors[i % colors.length];
+      const drop = this.add.rectangle(x, y, 4, 4, c).setDepth(18);
+      this.tweens.add({
+        targets: drop,
+        x: x + Phaser.Math.Between(-42, 42),
+        y: y + Phaser.Math.Between(-36, 26),
+        alpha: 0,
+        duration: Phaser.Math.Between(260, 440),
+        onComplete: () => drop.destroy()
+      });
+    }
   }
 
   spawnFloatingText(x, y, msg, color = '#f8f5ef') {
@@ -1188,56 +1211,60 @@ class GameScene extends Phaser.Scene {
 }
 
 window.addEventListener('load', () => {
-  const container = document.getElementById('game-container');
-  const w = (container && container.clientWidth) || window.innerWidth;
-  const h = (container && container.clientHeight) || window.innerHeight;
+  try {
+    const container = document.getElementById('game-container');
+    const w = (container && container.clientWidth) || window.innerWidth || 800;
+    const h = (container && container.clientHeight) || window.innerHeight || 450;
 
-  const config = {
-    type: Phaser.CANVAS,
-    parent: 'game-container',
-    width: w,
-    height: h,
-    backgroundColor: '#241320',
-    pixelArt: true,
-    antialias: false,
-    roundPixels: true,
-    scale: {
-      mode: Phaser.Scale.RESIZE,
-      autoCenter: Phaser.Scale.CENTER_BOTH
-    },
-    physics: {
-      default: 'arcade',
-      arcade: {
-        gravity: { y: window.DP_DATA.PHYSICS.GRAVITY },
-        debug: false
+    const config = {
+      type: Phaser.CANVAS,
+      parent: 'game-container',
+      width: w,
+      height: h,
+      backgroundColor: '#241320',
+      pixelArt: true,
+      antialias: false,
+      roundPixels: true,
+      scale: {
+        mode: Phaser.Scale.RESIZE,
+        autoCenter: Phaser.Scale.CENTER_BOTH
+      },
+      physics: {
+        default: 'arcade',
+        arcade: {
+          gravity: { y: window.DP_DATA.PHYSICS.GRAVITY },
+          debug: false
+        }
+      },
+      scene: [GameScene]
+    };
+
+    const game = new Phaser.Game(config);
+
+    window.DP_UI.init(
+      (hardcore) => {
+        const sc = game.scene.getScene('GameScene');
+        if (sc && sc.sceneReady) {
+          sc.startGame(hardcore);
+        } else {
+          window.DP_PENDING_START = { started: true, hardcore };
+        }
+      },
+      () => {},
+      () => {
+        window.DP_AUDIO.stopMusic();
+        const sc = game.scene.getScene('GameScene');
+        if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: sc.hardcore });
+      },
+      (mut) => window.DP_SCENE && window.DP_SCENE.applySelectedMutation(mut),
+      () => {
+        window.DP_AUDIO.stopMusic();
+        window.DP_PENDING_START = { started: false, hardcore: false };
+        const sc = game.scene.getScene('GameScene');
+        if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: false });
       }
-    },
-    scene: [GameScene]
-  };
-
-  const game = new Phaser.Game(config);
-
-  window.DP_UI.init(
-    (hardcore) => {
-      const sc = game.scene.getScene('GameScene');
-      if (sc && sc.sceneReady) {
-        sc.startGame(hardcore);
-      } else {
-        window.DP_PENDING_START = { started: true, hardcore };
-      }
-    },
-    () => {},
-    () => {
-      window.DP_AUDIO.stopMusic();
-      const sc = game.scene.getScene('GameScene');
-      if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: sc.hardcore });
-    },
-    (mut) => window.DP_SCENE && window.DP_SCENE.applySelectedMutation(mut),
-    () => {
-      window.DP_AUDIO.stopMusic();
-      window.DP_PENDING_START = { started: false, hardcore: false };
-      const sc = game.scene.getScene('GameScene');
-      if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: false });
-    }
-  );
+    );
+  } catch (err) {
+    dpReportError('BOOT', err);
+  }
 });
