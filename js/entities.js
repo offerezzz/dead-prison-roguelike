@@ -1,4 +1,5 @@
-// DEAD PRISON — Enemy & Boss AI FSM (Patrol -> Alert -> Windup (!) -> Attack -> Stunned -> Dead)
+// DEAD PRISON — Enemy & Boss AI FSM with Multi-Frame Animations
+// States: PATROL -> ALERT -> WINDUP (!) -> ATTACK -> STUNNED -> DEAD
 
 class EnemyEntity {
   constructor(scene, x, y, type, biomeScale = 1) {
@@ -31,7 +32,7 @@ class EnemyEntity {
     this.embeddedArrows = 0;
     this.bossPatternIdx = 0;
 
-    const texKey = this.isBoss ? 'boss_idle_0' : `enemy_${type}_0`;
+    const texKey = this.isBoss ? 'boss_idle_0' : `enemy_${type}_walk_0`;
     this.sprite = scene.physics.add.sprite(x, y, texKey);
     this.sprite.setDepth(12);
     this.sprite.entity = this;
@@ -52,10 +53,51 @@ class EnemyEntity {
     // Telegraph "!" sprite above head
     this.bang = scene.add.image(x, y - (this.isBoss ? 54 : 34), 'telegraph_bang').setDepth(25).setVisible(false);
 
-    // Floating HP bar for non-boss enemies
     if (!this.isBoss) {
       this.hpBg = scene.add.rectangle(x, y - 28, 34, 5, 0x0a0a0e).setDepth(22);
       this.hpFill = scene.add.rectangle(x - 16, y - 28, 32, 3, 0xe63946).setOrigin(0, 0.5).setDepth(23);
+    }
+  }
+
+  _updateAnimation(dtMs) {
+    this.animTimer += dtMs;
+    if (this.isBoss) {
+      if (this.state === 'WINDUP') {
+        const f = Math.floor((this.scene.time.now * 0.01) % 2);
+        this.sprite.setTexture(`boss_windup_${f}`);
+      } else if (this.state === 'ATTACK') {
+        const f = Math.floor((this.scene.time.now * 0.012) % 2);
+        this.sprite.setTexture(`boss_attack_${f}`);
+      } else if (Math.abs(this.sprite.body.velocity.x) > 15) {
+        if (this.animTimer > 150) {
+          this.animTimer = 0;
+          this.animFrame = (this.animFrame + 1) % 4;
+        }
+        this.sprite.setTexture(`boss_walk_${this.animFrame}`);
+      } else {
+        if (this.animTimer > 220) {
+          this.animTimer = 0;
+          this.animFrame = (this.animFrame + 1) % 3;
+        }
+        this.sprite.setTexture(`boss_idle_${this.animFrame}`);
+      }
+      return;
+    }
+
+    if (this.state === 'WINDUP') {
+      const f = Math.floor((this.scene.time.now * 0.012) % 2);
+      this.sprite.setTexture(`enemy_${this.type}_windup_${f}`);
+    } else if (this.state === 'ATTACK') {
+      const f = Math.floor((this.scene.time.now * 0.014) % 2);
+      this.sprite.setTexture(`enemy_${this.type}_attack_${f}`);
+    } else {
+      const moving = Math.abs(this.sprite.body.velocity.x) > 10 || this.cfg.flying;
+      const stepMs = moving ? 145 : 320;
+      if (this.animTimer > stepMs) {
+        this.animTimer = 0;
+        this.animFrame = (this.animFrame + 1) % 4;
+      }
+      this.sprite.setTexture(`enemy_${this.type}_walk_${this.animFrame}`);
     }
   }
 
@@ -63,7 +105,6 @@ class EnemyEntity {
     if (!this.alive) return;
     const dtMs = dt * 1000;
 
-    // Status timers
     if (this.bleedTimer > 0) {
       this.bleedTimer -= dtMs;
       this.bleedTick += dtMs;
@@ -76,7 +117,6 @@ class EnemyEntity {
     if (this.rootTimer > 0) this.rootTimer -= dtMs;
     if (this.attackCooldown > 0) this.attackCooldown -= dtMs;
 
-    // Update visuals
     const sx = this.sprite.x;
     const sy = this.sprite.y;
     this.bang.setPosition(sx, sy - (this.isBoss ? 58 : 34));
@@ -86,15 +126,16 @@ class EnemyEntity {
       this.hpFill.width = Math.max(0, 32 * (this.hp / this.maxHp));
     }
 
-    // Stunned state (from Parry!)
     if (this.state === 'STUNNED') {
       this.stunTimer -= dtMs;
       this.sprite.setVelocityX(0);
       if (this.cfg.flying) this.sprite.setVelocityY(0);
       this.bang.setVisible(false);
       this.sprite.setTint(0x90e0ef);
+      this.sprite.setAngle(Math.sin(this.scene.time.now * 0.03) * 6);
       if (this.stunTimer <= 0) {
         this.sprite.clearTint();
+        this.sprite.setAngle(0);
         this.state = 'ALERT';
       }
       return;
@@ -104,23 +145,16 @@ class EnemyEntity {
     const dy = player.y - sy;
     const dist = Math.hypot(dx, dy);
 
-    // Boss waits until player enters Boss Arena
     if (this.isBoss && !this.scene.bossFightActive) {
       this.sprite.setVelocityX(0);
+      this._updateAnimation(dtMs);
       return;
     }
 
-    // Animation frame toggle
-    this.animTimer += dtMs;
-    if (this.animTimer > 260 && this.state !== 'ATTACK') {
-      this.animTimer = 0;
-      this.animFrame = 1 - this.animFrame;
-      this.sprite.setTexture(this.isBoss ? `boss_idle_${this.animFrame}` : `enemy_${this.type}_${this.animFrame}`);
-    }
+    this._updateAnimation(dtMs);
 
-    const speedMult = (this.isBoss && this.hp < this.maxHp * 0.5) ? 1.3 : 1.0;
+    const speedMult = (this.isBoss && this.hp < this.maxHp * 0.5) ? 1.25 : 1.0;
 
-    // FSM Transitions
     if (this.state === 'PATROL') {
       this.bang.setVisible(false);
       if (this.rootTimer > 0) {
@@ -155,7 +189,6 @@ class EnemyEntity {
         const angle = Math.atan2(dy - 14, dx);
         this.sprite.setVelocity(Math.cos(angle) * this.speed, Math.sin(angle) * this.speed);
       } else if (this.cfg.ranged && dist < 130) {
-        // Archer steps back slightly if too close
         this.sprite.setVelocityX(-this.facing * this.speed * 0.7);
       } else if (Math.abs(dx) > this.cfg.range * 0.85) {
         this.sprite.setVelocityX(this.facing * this.speed * speedMult);
@@ -174,7 +207,6 @@ class EnemyEntity {
     } else if (this.state === 'WINDUP') {
       this.stateTimer -= dtMs;
       this.sprite.setVelocityX(0);
-      // Slight anticipation shake
       this.bang.y = sy - (this.isBoss ? 58 : 34) + Math.sin(this.scene.time.now * 0.04) * 2;
       if (this.stateTimer <= 0) {
         this.bang.setVisible(false);
@@ -185,9 +217,8 @@ class EnemyEntity {
     } else if (this.state === 'ATTACK') {
       this.stateTimer -= dtMs;
       if (this.stateTimer <= 0) {
-        if (this.isBoss) this.sprite.setTexture('boss_idle_0');
         this.state = 'ALERT';
-        this.attackCooldown = this.isBoss ? (this.hp < this.maxHp * 0.5 ? 700 : 1050) : (this.cfg.ranged ? 1400 : 950);
+        this.attackCooldown = this.isBoss ? (this.hp < this.maxHp * 0.5 ? 740 : 1080) : (this.cfg.ranged ? 1450 : 980);
       }
     }
   }
@@ -197,25 +228,21 @@ class EnemyEntity {
     const sy = this.sprite.y;
 
     if (this.isBoss) {
-      this.sprite.setTexture('boss_attack');
       const pattern = this.bossPatternIdx % 3;
       this.bossPatternIdx++;
 
       if (pattern === 0) {
-        // Overhead flaming cleave
         this.stateTimer = 340;
-        this.sprite.setVelocityX(this.facing * 180);
+        this.sprite.setVelocityX(this.facing * 165);
         this.scene.spawnEnemyStrike(this, sx + this.facing * 54, sy, 86, 70, this.damage);
       } else if (pattern === 1) {
-        // Dash thrust across arena
         this.stateTimer = 420;
-        this.sprite.setVelocityX(this.facing * 420);
+        this.sprite.setVelocityX(this.facing * 360);
         this.scene.spawnEnemyStrike(this, sx + this.facing * 44, sy, 74, 54, this.damage);
       } else {
-        // Flame shockwave projectile
         this.stateTimer = 360;
         this.sprite.setVelocityX(0);
-        this.scene.spawnEnemyProjectile(this, sx + this.facing * 36, sy + 10, this.facing * 380, 0, this.damage, 0xff6d00);
+        this.scene.spawnEnemyProjectile(this, sx + this.facing * 36, sy + 10, this.facing * 340, 0, this.damage, 0xff6d00);
       }
       window.DP_AUDIO.playSFX('slash3');
       return;
@@ -226,13 +253,12 @@ class EnemyEntity {
       const dx = player.x - sx;
       const dy = player.y - sy;
       const len = Math.max(1, Math.hypot(dx, dy));
-      this.scene.spawnEnemyProjectile(this, sx + this.facing * 18, sy - 4, (dx / len) * 340, (dy / len) * 340, this.damage, 0xffd166);
+      this.scene.spawnEnemyProjectile(this, sx + this.facing * 18, sy - 4, (dx / len) * 310, (dy / len) * 310, this.damage, 0xffd166);
       window.DP_AUDIO.playSFX('bow');
     } else {
-      // Melee lunge
       this.stateTimer = 280;
       if (this.rootTimer <= 0) {
-        this.sprite.setVelocityX(this.facing * (this.cfg.flying ? 260 : 195));
+        this.sprite.setVelocityX(this.facing * (this.cfg.flying ? 230 : 175));
       }
       const hitW = this.cfg.elite ? 74 : 52;
       this.scene.spawnEnemyStrike(this, sx + this.facing * 28, sy, hitW, 44, this.damage);
@@ -245,7 +271,7 @@ class EnemyEntity {
     this.state = 'STUNNED';
     this.stunTimer = durationMs;
     this.bang.setVisible(false);
-    this.sprite.setVelocityX(-this.facing * 140);
+    this.sprite.setVelocityX(-this.facing * 130);
     this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 42, 'ОГЛУШЁН!', '#70f3ff');
   }
 
@@ -263,7 +289,6 @@ class EnemyEntity {
   takeDamage(amount, isCrit = false, fromPlayerFacingRight = true, isDot = false, shieldBreak = false) {
     if (!this.alive) return false;
 
-    // Tower Shield Knight blocks frontal non-shieldbreak melee attacks unless stunned!
     if (this.cfg.shielded && !isDot && !shieldBreak && this.state !== 'STUNNED') {
       const attackerInFront = (fromPlayerFacingRight && this.facing === -1) || (!fromPlayerFacingRight && this.facing === 1);
       if (attackerInFront) {
@@ -289,7 +314,6 @@ class EnemyEntity {
       });
     }
 
-    // Executioner mutation: execute below 15% HP (non-boss or boss < 8%)
     if (this.scene.hasMutation('executioner') && this.hp > 0) {
       const threshold = this.isBoss ? 0.08 : 0.15;
       if (this.hp / this.maxHp <= threshold) {
@@ -314,16 +338,12 @@ class EnemyEntity {
     this.state = 'DEAD';
     this.scene.spawnBlood(this.sprite.x, this.sprite.y, this.isBoss ? 38 : 16);
 
-    // Return embedded bow arrows immediately on kill!
     if (this.embeddedArrows > 0) {
       this.scene.returnBowArrows(this.embeddedArrows);
       this.embeddedArrows = 0;
     }
 
-    // Spawn gold & blue cells
     this.scene.spawnDrops(this.sprite.x, this.sprite.y, this.cfg.gold, this.cfg.cells, !!this.cfg.elite);
-
-    // Notify player kill hooks (Necromancy, Berserk, Boss death)
     this.scene.onEnemyKilled(this);
 
     this.bang.destroy();

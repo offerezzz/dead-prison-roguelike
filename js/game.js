@@ -1,4 +1,5 @@
 // DEAD PRISON — Core Phaser 3.80+ Side-Scroller Action-Platformer Engine
+// Slower weighty movement, rich gothic lighting, full multi-frame animations & roll afterimages
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -18,16 +19,14 @@ class GameScene extends Phaser.Scene {
     this.bossDefeated = false;
     this.hitstopTimer = 0;
 
-    // Multi-touch support (Phaser 3.80+: adds 3 pointers -> 5 total)
+    // Multi-touch support (Phaser 3.80+: 2 default + 3 added = 5 simultaneous touch points)
     this.input.addPointer(3);
     this.input.mouse.disableContextMenu();
 
-    // Generate high-detail pixel-art textures once
     if (!this.textures.exists('hero_idle_0')) {
       window.DP_SPRITES.generateAll(this);
     }
 
-    // Generate side-scroller biome layout
     this.level = window.DP_LEVEL_GEN.generate(this.biomeIndex);
     this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.physics.world.gravity.y = window.DP_DATA.PHYSICS.GRAVITY;
@@ -38,21 +37,21 @@ class GameScene extends Phaser.Scene {
     this.bg1 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer1').setOrigin(0, 0).setScrollFactor(0).setDepth(0);
     this.bg2 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer2').setOrigin(0, 0).setScrollFactor(0).setDepth(1);
 
-    // Floating dust motes (Phaser 3.80+ direct ParticleEmitter)
+    // Floating atmospheric dust & glowing embers (Phaser 3.80+ direct ParticleEmitter)
     this.dustEmitter = this.add.particles(0, 0, 'pixel_dot', {
       x: { min: 0, max: this.level.worldWidth },
-      y: { min: 100, max: this.level.worldHeight - 100 },
-      lifespan: 4500,
-      speedY: { min: -12, max: 12 },
-      speedX: { min: -10, max: 10 },
-      scale: { start: 0.7, end: 0.2 },
-      alpha: { start: 0.28, end: 0 },
-      tint: [0x94a3b8, 0x5eead4],
-      frequency: 120,
+      y: { min: 80, max: this.level.worldHeight - 80 },
+      lifespan: 4600,
+      speedY: { min: -14, max: 10 },
+      speedX: { min: -12, max: 12 },
+      scale: { start: 0.75, end: 0.15 },
+      alpha: { start: 0.32, end: 0 },
+      tint: [0x94a3b8, 0x5eead4, 0xff9f1c],
+      frequency: 110,
       quantity: 2
     }).setDepth(3);
 
-    // Build Solid Stone Tiles & One-Way Wooden Platforms
+    // Solid Stone Tiles & One-Way Wooden Platforms
     this.solidGroup = this.physics.add.staticGroup();
     this.level.solids.forEach((s) => {
       this.solidGroup.create(s.x, s.y, s.moss ? 'tile_stone_moss' : 'tile_stone').setDepth(4);
@@ -61,7 +60,6 @@ class GameScene extends Phaser.Scene {
     this.platformGroup = this.physics.add.staticGroup();
     this.level.platforms.forEach((p) => {
       const plat = this.platformGroup.create(p.x, p.y, 'tile_wood_plat').setDepth(4);
-      // Phaser 3.80+ one-way platform collision
       plat.body.checkCollision.down = false;
       plat.body.checkCollision.left = false;
       plat.body.checkCollision.right = false;
@@ -75,15 +73,16 @@ class GameScene extends Phaser.Scene {
       spike.body.setOffset(3, 14);
     });
 
-    // Wall Torches with animated flames & flickering light halos (Layer 3, scrollFactor 1.0)
+    // Wall Torches with 4-frame flickering flames & warm light halos
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
-      const glow = this.add.circle(t.x, t.y - 6, 46, 0xff7b00, 0.14).setDepth(2);
+      const outerGlow = this.add.circle(t.x, t.y - 6, 72, 0xff6d00, 0.08).setDepth(2);
+      const innerGlow = this.add.circle(t.x, t.y - 6, 36, 0xffbe0b, 0.14).setDepth(2);
       const sp = this.add.image(t.x, t.y, 'torch_0').setDepth(5);
-      this.torchSprites.push({ sp, glow, phase: Math.random() * 10 });
+      this.torchSprites.push({ sp, outerGlow, innerGlow, phase: Math.random() * 10 });
     });
 
-    // Interactive Props: Chests, Merchant, Mutation Altar, Boss Gate, Portal
+    // Interactables: Chests, Merchant, Altar, Boss Gate, Portal
     this.interactables = [];
     this.level.chests.forEach((c) => {
       const sp = this.add.image(c.x, c.y, 'chest_closed').setDepth(6);
@@ -96,12 +95,10 @@ class GameScene extends Phaser.Scene {
     const altarSp = this.add.image(this.level.altar.x, this.level.altar.y, 'altar').setDepth(6);
     this.interactables.push({ type: 'altar', x: this.level.altar.x, y: this.level.altar.y, sprite: altarSp, used: false });
 
-    // Boss Gate (initially open/raised, slams shut when player enters Boss Arena)
     this.bossGate = this.physics.add.staticImage(this.level.bossGateX, 17.5 * 32, 'boss_gate').setDepth(9);
     this.bossGate.setVisible(false);
     this.bossGate.body.enable = false;
 
-    // Biome Portal (appears after Boss dies)
     this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal').setDepth(7).setVisible(false);
     this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y, sprite: this.portalSprite, active: false });
 
@@ -112,14 +109,13 @@ class GameScene extends Phaser.Scene {
     this.player.body.setOffset(21, 16);
     this.player.setCollideWorldBounds(true);
 
-    // Dynamic Trailing Crimson Scarf (7 physics segments)
+    // Dynamic Trailing Crimson Scarf (7 segments)
     this.scarfGraphics = this.add.graphics().setDepth(14);
     this.scarfNodes = [];
     for (let i = 0; i < 7; i++) {
       this.scarfNodes.push({ x: this.player.x, y: this.player.y - 6 });
     }
 
-    // Shield Parry Halo Visual
     this.parryFx = this.add.image(this.player.x, this.player.y, 'parry_fx').setDepth(16).setVisible(false);
 
     // ---- GROUPS & COLLISIONS ----
@@ -131,7 +127,6 @@ class GameScene extends Phaser.Scene {
       this.enemySpriteGroup.add(ent.sprite);
     });
 
-    // Spawn Abyss Warden Boss
     this.bossEntity = new window.EnemyEntity(this, this.level.bossSpawn.x, this.level.bossSpawn.y, 'boss', this.biomeIndex);
     this.enemyEntities.push(this.bossEntity);
     this.enemySpriteGroup.add(this.bossEntity.sprite);
@@ -141,9 +136,7 @@ class GameScene extends Phaser.Scene {
     this.enemyStrikes = this.physics.add.group();
     this.trapsGroup = this.physics.add.group();
     this.dropsGroup = this.physics.add.group();
-    this.lootItems = [];
 
-    // World Colliders
     this.physics.add.collider(this.player, this.solidGroup);
     this.platformCollider = this.physics.add.collider(this.player, this.platformGroup, null, () => this.dropThroughTimer <= 0, this);
     this.physics.add.collider(this.player, this.bossGate);
@@ -155,7 +148,6 @@ class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.trapsGroup, this.solidGroup);
     this.physics.add.collider(this.trapsGroup, this.platformGroup);
 
-    // Hazard & Combat Overlaps (Phaser 3.80+ physics.add.overlap)
     this.physics.add.overlap(this.player, this.spikeGroup, () => this.damagePlayer(14, this.player.x), null, this);
     this.physics.add.overlap(this.player, this.enemyStrikes, (pl, strike) => this._onPlayerHitByStrike(strike), null, this);
     this.physics.add.overlap(this.player, this.enemyProjectiles, (pl, proj) => this._onPlayerHitByProjectile(proj), null, this);
@@ -165,12 +157,10 @@ class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.trapsGroup, this.enemySpriteGroup, (trap, enemySp) => this._onTrapHitEnemy(trap, enemySp), null, this);
     this.physics.add.overlap(this.player, this.dropsGroup, (pl, drop) => this._collectDrop(drop), null, this);
 
-    // Camera setup
     this.cameras.main.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-    this.cameras.main.setZoom(Math.max(1, Math.min(1.45, camW / 860)));
+    this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
+    this.cameras.main.setZoom(Math.max(1.05, Math.min(1.5, camW / 820)));
 
-    // Keyboard & Mouse bindings
     this.keys = this.input.keyboard.addKeys({
       left: Phaser.Input.Keyboard.KeyCodes.A,
       right: Phaser.Input.Keyboard.KeyCodes.D,
@@ -196,13 +186,11 @@ class GameScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (pointer) => {
       if (!this.gameStarted || this.isPaused) return;
-      // Ignore clicks on HUD buttons
       if (pointer.event && pointer.event.target && pointer.event.target.tagName !== 'CANVAS') return;
       if (pointer.rightButtonDown()) this._tryRoll();
       else if (pointer.leftButtonDown() && pointer.pointerType === 'mouse') this._tryAttack();
     });
 
-    // Pause physics until player clicks Start on title screen
     if (!this.gameStarted) {
       this.physics.pause();
     } else {
@@ -235,15 +223,20 @@ class GameScene extends Phaser.Scene {
 
     this.facing = 1;
     this.jumpsLeft = 2;
+    this.wasOnFloor = true;
+    this.landAnimTimer = 0;
+    this.hurtAnimTimer = 0;
     this.dropThroughTimer = 0;
 
     this.rollTimer = 0;
     this.rollCooldown = 0;
+    this.rollGhostTimer = 0;
     this.invulnTimer = 0;
 
     this.comboStep = 0;
     this.comboResetTimer = 0;
     this.attackTimer = 0;
+    this.attackDuration = 220;
     this.attackCooldown = 0;
 
     this.parryTimer = 0;
@@ -254,6 +247,7 @@ class GameScene extends Phaser.Scene {
 
     this.heroAnimTimer = 0;
     this.heroAnimFrame = 0;
+    this.footstepTimer = 0;
     this.activeInteractable = null;
   }
 
@@ -270,7 +264,6 @@ class GameScene extends Phaser.Scene {
   update(time, delta) {
     if (!this.gameStarted || this.isPaused) return;
 
-    // Hitstop freeze frames for juicy Dead Cells impact!
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= delta;
       if (this.hitstopTimer <= 0) this.physics.resume();
@@ -280,7 +273,6 @@ class GameScene extends Phaser.Scene {
     const dt = Math.min(0.05, delta / 1000);
     const dtMs = dt * 1000;
 
-    // Global keyboard shortcuts
     if (Phaser.Input.Keyboard.JustDown(this.keys.pause)) {
       window.DP_UI.togglePauseModal(true);
       return;
@@ -289,22 +281,24 @@ class GameScene extends Phaser.Scene {
       window.DP_AUDIO.toggleMute();
     }
 
-    // Parallax scrolling
     const camX = this.cameras.main.scrollX;
     this.bg1.tilePositionX = camX * 0.15;
     this.bg2.tilePositionX = camX * 0.40;
 
-    // Flickering wall torches
+    // 4-frame flickering torches
     this.torchSprites.forEach((t) => {
-      const f = Math.floor((time * 0.008 + t.phase) % 3);
+      const f = Math.floor((time * 0.009 + t.phase) % 4);
       t.sp.setTexture(`torch_${f}`);
-      t.glow.setAlpha(0.11 + Math.sin(time * 0.015 + t.phase) * 0.04);
+      const pulse = Math.sin(time * 0.015 + t.phase);
+      t.innerGlow.setAlpha(0.12 + pulse * 0.04);
+      t.outerGlow.setAlpha(0.07 + pulse * 0.02);
     });
 
-    // Timers countdown
     if (this.dropThroughTimer > 0) this.dropThroughTimer -= dtMs;
     if (this.rollCooldown > 0) this.rollCooldown -= dtMs;
     if (this.invulnTimer > 0) this.invulnTimer -= dtMs;
+    if (this.landAnimTimer > 0) this.landAnimTimer -= dtMs;
+    if (this.hurtAnimTimer > 0) this.hurtAnimTimer -= dtMs;
     if (this.attackTimer > 0) this.attackTimer -= dtMs;
     if (this.attackCooldown > 0) this.attackCooldown -= dtMs;
     if (this.comboResetTimer > 0) {
@@ -320,7 +314,6 @@ class GameScene extends Phaser.Scene {
     if (this.skillCooldown > 0) this.skillCooldown -= dtMs;
     if (this.berserkTimer > 0) this.berserkTimer -= dtMs;
 
-    // Rally bar decay
     if (this.pState.rallyHp > this.pState.hp) {
       if (this.pState.rallyTimer > 0) {
         this.pState.rallyTimer -= dtMs;
@@ -329,10 +322,9 @@ class GameScene extends Phaser.Scene {
       }
     }
 
-    // Healing flask channel (0.75s, slowed, interrupted by taking damage)
     if (this.flaskDrinkTimer > 0) {
       this.flaskDrinkTimer -= dtMs;
-      this.player.setTint(0x4ade80);
+      this.player.setTint(0x86efac);
       if (this.flaskDrinkTimer <= 0) {
         this.player.clearTint();
         const healAmt = Math.round(this.pState.maxHp * window.DP_DATA.PHYSICS.FLASK_HEAL_PCT);
@@ -344,44 +336,49 @@ class GameScene extends Phaser.Scene {
       }
     }
 
-    // ---- INPUT PROCESSING ----
-    this._handlePlayerMovement(dtMs);
+    this._handlePlayerMovement(dt, dtMs);
     this._handlePlayerActions();
     this._updateHeroAnimation(dtMs);
     this._updateScarf();
 
-    // Update all enemies & Boss
     for (let i = this.enemyEntities.length - 1; i >= 0; i--) {
       const e = this.enemyEntities[i];
       if (e.alive) e.update(dt, this.player);
     }
 
-    // Boss Arena Trigger
     if (!this.bossFightActive && !this.bossDefeated && this.player.x >= this.level.bossArenaStartX) {
       this._startBossFight();
     }
 
-    // Check nearby interactables (Chests, Merchant, Altar, Loot Drops, Portal)
     this._checkInteractables();
-
-    // Sync HUD & Minimap
     this._syncHUD();
     window.DP_UI.drawMinimap(this.level, this.player.x, this.player.y);
     window.DP_UI.consumeInputFlags();
   }
 
-  _handlePlayerMovement(dtMs) {
+  _handlePlayerMovement(dt, dtMs) {
     const P = window.DP_DATA.PHYSICS;
     const onFloor = this.player.body.blocked.down;
+
+    // Detect landing moment -> landing squash animation + dust puff!
+    if (onFloor && !this.wasOnFloor) {
+      this.landAnimTimer = 110;
+      this._spawnDust(this.player.x, this.player.y + 22, 5);
+    }
+    this.wasOnFloor = onFloor;
     if (onFloor) this.jumpsLeft = 2;
 
-    // Active Roll / Dash movement (175px over 0.26s, i-frames, passes through enemies)
+    // Active Roll / Dash with ghost afterimage trail
     if (this.rollTimer > 0) {
       this.rollTimer -= dtMs;
-      const rollSpeed = (P.ROLL_DISTANCE / (P.ROLL_DURATION_MS / 1000));
+      this.rollGhostTimer -= dtMs;
+      const rollSpeed = P.ROLL_DISTANCE / (P.ROLL_DURATION_MS / 1000);
       this.player.setVelocityX(this.facing * rollSpeed);
       this.player.setVelocityY(0);
-      // Acrobat mutation fire trail
+      if (this.rollGhostTimer <= 0) {
+        this.rollGhostTimer = 55;
+        this._spawnAfterimage();
+      }
       if (this.hasMutation('acrobat') && Math.random() < 0.45) {
         this._spawnFireTrail(this.player.x, this.player.y + 16);
       }
@@ -393,14 +390,29 @@ class GameScene extends Phaser.Scene {
     else if (this.keys.right.isDown || this.keys.aRight.isDown) moveX = 1;
 
     const holdingDown = window.DP_UI.input.down || this.keys.down.isDown || this.keys.aDown.isDown;
-    const speedMult = this.flaskDrinkTimer > 0 ? 0.4 : 1.0;
+    const speedMult = this.flaskDrinkTimer > 0 ? 0.35 : (this.attackTimer > 0 ? 0.55 : 1.0);
+    const targetVx = moveX * P.RUN_SPEED * speedMult;
+    const curVx = this.player.body.velocity.x;
 
+    // Smooth weighty acceleration & crisp deceleration
     if (moveX !== 0) {
       this.facing = moveX > 0 ? 1 : -1;
       this.player.setFlipX(this.facing < 0);
-      this.player.setVelocityX(moveX * P.RUN_SPEED * speedMult);
+      const step = P.RUN_ACCEL * dt;
+      const nextVx = curVx < targetVx ? Math.min(targetVx, curVx + step) : Math.max(targetVx, curVx - step);
+      this.player.setVelocityX(nextVx);
+
+      if (onFloor) {
+        this.footstepTimer -= dtMs;
+        if (this.footstepTimer <= 0) {
+          this.footstepTimer = 260;
+          this._spawnDust(this.player.x - this.facing * 6, this.player.y + 22, 2);
+        }
+      }
     } else {
-      this.player.setVelocityX(0);
+      const step = P.RUN_DECEL * dt;
+      const nextVx = Math.abs(curVx) <= step ? 0 : curVx - Math.sign(curVx) * step;
+      this.player.setVelocityX(nextVx);
     }
 
     const jumpPressed = window.DP_UI.input.jumpJustPressed
@@ -410,7 +422,6 @@ class GameScene extends Phaser.Scene {
 
     if (jumpPressed) {
       if (holdingDown && onFloor) {
-        // Drop through wooden one-way platform for 0.22s
         this.dropThroughTimer = P.DROP_THROUGH_MS;
         this.player.y += 4;
       } else if (this.jumpsLeft > 0) {
@@ -418,7 +429,7 @@ class GameScene extends Phaser.Scene {
         this.player.setVelocityY(isSecond ? P.JUMP_2 : P.JUMP_1);
         this.jumpsLeft--;
         window.DP_AUDIO.playSFX('jump');
-        if (isSecond) this._spawnJumpPuff(this.player.x, this.player.y + 20);
+        this._spawnDust(this.player.x, this.player.y + 20, isSecond ? 8 : 4);
       }
     }
   }
@@ -452,7 +463,8 @@ class GameScene extends Phaser.Scene {
     if (this.rollCooldown > 0 || this.rollTimer > 0) return;
     const P = window.DP_DATA.PHYSICS;
     this.rollTimer = P.ROLL_DURATION_MS;
-    this.invulnTimer = Math.max(this.invulnTimer, P.ROLL_DURATION_MS + 40);
+    this.rollGhostTimer = 0;
+    this.invulnTimer = Math.max(this.invulnTimer, P.ROLL_DURATION_MS + 45);
     const cdMult = this.hasMutation('acrobat') ? 0.65 : 1.0;
     this.rollCooldown = P.ROLL_COOLDOWN_MS * cdMult;
     this.flaskDrinkTimer = 0;
@@ -464,15 +476,18 @@ class GameScene extends Phaser.Scene {
     if (this.attackCooldown > 0 || this.rollTimer > 0) return;
     const w = this.pState.melee;
     this.comboStep = (this.comboStep % 3) + 1;
-    this.comboResetTimer = 750;
-    const swingMs = Math.round(210 / w.speed);
+    this.comboResetTimer = 820;
+    const swingMs = Math.round(240 / w.speed);
+    this.attackDuration = swingMs;
     this.attackTimer = swingMs;
-    this.attackCooldown = Math.round(260 / w.speed);
+    this.attackCooldown = Math.round(285 / w.speed);
     this.flaskDrinkTimer = 0;
 
     window.DP_AUDIO.playSFX(`slash${this.comboStep}`);
 
-    // Create temporary melee hitbox & overlap against enemies
+    // Slight forward step on attack for weighty feel
+    this.player.setVelocityX(this.facing * 85);
+
     const hitX = this.player.x + this.facing * (w.range * 0.58);
     const hitY = this.player.y;
     const hitbox = this.add.rectangle(hitX, hitY, w.range, 44, 0xffffff, 0);
@@ -488,7 +503,6 @@ class GameScene extends Phaser.Scene {
       let dmg = w.combo[this.comboStep - 1];
       if (this.berserkTimer > 0) dmg = Math.round(dmg * 1.3);
 
-      // Backstab detection: hero is behind the enemy's facing direction
       const isBackstab = (this.facing === enemy.facing) && (
         (this.facing > 0 && this.player.x < enemy.sprite.x) ||
         (this.facing < 0 && this.player.x > enemy.sprite.x)
@@ -503,16 +517,13 @@ class GameScene extends Phaser.Scene {
       const landed = enemy.takeDamage(dmg, isCrit, this.facing > 0, false, w.shieldBreak);
       if (landed) {
         window.DP_AUDIO.playSFX(isCrit ? 'crit' : 'hit');
-        // Rally HP recovery!
         if (this.pState.rallyHp > this.pState.hp) {
           const recover = Math.min(this.pState.rallyHp - this.pState.hp, Math.max(4, Math.round(dmg * 0.35)));
           this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + recover);
         }
-        // Blood Fury mutation
         if (isBackstab && this.hasMutation('blood_fury')) {
           enemy.applyBleed(4000);
         }
-        // Heavy 3rd hit: knockback + 45ms Hitstop!
         if (this.comboStep === 3) {
           if (!enemy.isBoss) enemy.sprite.setVelocityX(this.facing * 220);
           this._triggerHitstop(window.DP_DATA.PHYSICS.HITSTOP_HEAVY_MS);
@@ -521,7 +532,7 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    this.time.delayedCall(90, () => hitbox.destroy());
+    this.time.delayedCall(100, () => hitbox.destroy());
   }
 
   _tryOffhand() {
@@ -535,11 +546,11 @@ class GameScene extends Phaser.Scene {
       if (this.pState.bowAmmo <= 0 || this.parryCooldown > 0) return;
       this.pState.bowAmmo--;
       this.parryCooldown = 280;
-      const isCrit = this.comboResetTimer > 0; // rhythmic weave crit
+      const isCrit = this.comboResetTimer > 0;
       const arrow = this.playerProjectiles.create(this.player.x + this.facing * 18, this.player.y - 2, 'arrow').setDepth(14);
       arrow.body.setAllowGravity(false);
       arrow.setFlipX(this.facing < 0);
-      arrow.setVelocityX(this.facing * 560);
+      arrow.setVelocityX(this.facing * 540);
       arrow.dmg = isCrit ? off.critDamage : off.damage;
       arrow.isCrit = isCrit;
       arrow.isArrow = true;
@@ -563,7 +574,7 @@ class GameScene extends Phaser.Scene {
 
     if (sk.id === 'fire_grenade') {
       const g = this.physics.add.sprite(this.player.x + this.facing * 14, this.player.y - 8, 'grenade').setDepth(14);
-      g.setVelocity(this.facing * 320, -290);
+      g.setVelocity(this.facing * 300, -280);
       g.setBounce(0.45);
       this.physics.add.collider(g, this.solidGroup);
       this.physics.add.collider(g, this.platformGroup);
@@ -574,7 +585,7 @@ class GameScene extends Phaser.Scene {
       });
     } else if (sk.id === 'bear_trap') {
       const t = this.trapsGroup.create(this.player.x + this.facing * 24, this.player.y + 6, 'trap_open').setDepth(10);
-      t.setVelocityX(this.facing * 80);
+      t.setVelocityX(this.facing * 75);
       t.setDragX(300);
       t.rootMs = sk.rootMs;
       t.dmg = sk.damage;
@@ -652,20 +663,18 @@ class GameScene extends Phaser.Scene {
     const off = this.pState.offhand;
     this.pState.parries++;
     this.parryTimer = 0;
-    this.parryCooldown = 120; // Reset parry quickly on success!
+    this.parryCooldown = 120;
     this.parryFx.setVisible(false);
 
     window.DP_AUDIO.playSFX('parry');
     this.cameras.main.flash(110, 255, 255, 255);
     this._triggerHitstop(P.HITSTOP_PARRY_MS);
 
-    // Heal 10 HP on parry
     this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + P.PARRY_HEAL);
     this.pState.rallyHp = Math.max(this.pState.rallyHp, this.pState.hp);
     this.spawnFloatingText(this.player.x, this.player.y - 44, 'ПАРИРОВАНИЕ! +10 HP', '#70f3ff');
 
     if (reflectedProj && reflectedProj.active) {
-      // Reflect projectile back at 3x damage!
       const ref = this.playerProjectiles.create(reflectedProj.x, reflectedProj.y, 'arrow').setDepth(14).setTint(0x70f3ff);
       ref.body.setAllowGravity(false);
       ref.setVelocity(-reflectedProj.body.velocity.x * 1.4, -reflectedProj.body.velocity.y * 1.4);
@@ -709,17 +718,16 @@ class GameScene extends Phaser.Scene {
     if (this.invulnTimer > 0 || this.rollTimer > 0) return;
     const P = window.DP_DATA.PHYSICS;
 
-    // Interrupt healing flask if drinking!
     if (this.flaskDrinkTimer > 0) {
       this.flaskDrinkTimer = 0;
       this.spawnFloatingText(this.player.x, this.player.y - 42, 'ЛЕЧЕНИЕ СБИТО!', '#ff4757');
     }
 
-    // Rally system: keep previous HP as orange Rally bar for 2.5s
     this.pState.rallyHp = Math.max(this.pState.rallyHp, this.pState.hp);
     this.pState.rallyTimer = P.RALLY_DURATION_MS;
     this.pState.hp = Math.max(0, this.pState.hp - amount);
-    this.invulnTimer = 650;
+    this.invulnTimer = 680;
+    this.hurtAnimTimer = 220;
 
     window.DP_AUDIO.playSFX('hurt');
     this.cameras.main.shake(120, 0.008);
@@ -727,7 +735,7 @@ class GameScene extends Phaser.Scene {
     this.spawnFloatingText(this.player.x, this.player.y - 30, `-${amount}`, '#ff4757');
 
     const knockDir = this.player.x >= sourceX ? 1 : -1;
-    this.player.setVelocity(knockDir * 210, -180);
+    this.player.setVelocity(knockDir * 190, -170);
 
     if (this.pState.hp <= 0) {
       this.physics.pause();
@@ -742,7 +750,6 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  // ---- KILLS, LOOT, BOSS & INTERACTABLES ----
   onEnemyKilled(enemy) {
     this.pState.kills++;
     if (this.hasMutation('necromancy')) {
@@ -890,7 +897,6 @@ class GameScene extends Phaser.Scene {
       window.DP_AUDIO.playSFX('pickup');
       this.spawnFloatingText(this.player.x, this.player.y - 36, `ЭКИПИРОВАНО: ${it.item.name}`, '#ffd166');
     } else if (it.type === 'portal' && it.active) {
-      // Advance to next harder Biome!
       this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + 30);
       this.scene.restart({ biomeIndex: this.biomeIndex + 1, carryState: this.pState });
     }
@@ -904,40 +910,69 @@ class GameScene extends Phaser.Scene {
     this.spawnFloatingText(this.player.x, this.player.y - 42, `МУТАЦИЯ: ${mut.name}`, '#e0aaff');
   }
 
-  // ---- VFX, SCARF & ANIMATION ----
+  // ---- MULTI-FRAME HERO ANIMATIONS & VFX ----
   _updateHeroAnimation(dtMs) {
+    if (this.hurtAnimTimer > 0) {
+      this.player.setTexture('hero_hurt');
+      return;
+    }
     if (this.rollTimer > 0) {
-      this.player.setTexture('hero_roll');
+      const progress = 1 - (this.rollTimer / window.DP_DATA.PHYSICS.ROLL_DURATION_MS);
+      const rf = Math.min(3, Math.floor(progress * 4));
+      this.player.setTexture(`hero_roll_${rf}`);
       return;
     }
     if (this.attackTimer > 0) {
-      this.player.setTexture(`hero_attack${this.comboStep}`);
+      const progress = 1 - (this.attackTimer / Math.max(1, this.attackDuration));
+      const phase = progress < 0.22 ? 0 : progress < 0.72 ? 1 : 2;
+      this.player.setTexture(`hero_attack${this.comboStep}_${phase}`);
       return;
     }
+    if (this.parryTimer > 0) {
+      const pf = this.parryTimer > window.DP_DATA.PHYSICS.PARRY_WINDOW_MS * 0.5 ? 1 : 0;
+      this.player.setTexture(`hero_parry_${pf}`);
+      return;
+    }
+    if (this.flaskDrinkTimer > 0) {
+      const df = Math.floor((this.time.now * 0.008) % 2);
+      this.player.setTexture(`hero_drink_${df}`);
+      return;
+    }
+
     const vx = Math.abs(this.player.body.velocity.x);
     const vy = this.player.body.velocity.y;
     if (!this.player.body.blocked.down) {
-      this.player.setTexture(vy < 0 ? 'hero_jump' : 'hero_fall');
+      if (vy < -90) this.player.setTexture('hero_jump_0');
+      else if (vy < 60) this.player.setTexture('hero_jump_1');
+      else {
+        const ff = Math.floor((this.time.now * 0.01) % 2);
+        this.player.setTexture(`hero_fall_${ff}`);
+      }
       return;
     }
+
+    if (this.landAnimTimer > 0 && vx < 40) {
+      this.player.setTexture('hero_land');
+      return;
+    }
+
     this.heroAnimTimer += dtMs;
     if (vx > 20) {
       if (this.heroAnimTimer > 95) {
         this.heroAnimTimer = 0;
-        this.heroAnimFrame = (this.heroAnimFrame + 1) % 4;
+        this.heroAnimFrame = (this.heroAnimFrame + 1) % 6;
       }
       this.player.setTexture(`hero_run_${this.heroAnimFrame}`);
     } else {
-      if (this.heroAnimTimer > 380) {
+      if (this.heroAnimTimer > 250) {
         this.heroAnimTimer = 0;
-        this.heroAnimFrame = (this.heroAnimFrame + 1) % 2;
+        this.heroAnimFrame = (this.heroAnimFrame + 1) % 4;
       }
       this.player.setTexture(`hero_idle_${this.heroAnimFrame}`);
     }
   }
 
   _updateScarf() {
-    // Dynamic trailing crimson scarf anchored behind hero's neck
     const anchorX = this.player.x - this.facing * 6;
     const anchorY = this.player.y - 6;
     this.scarfNodes[0].x = anchorX;
@@ -963,18 +998,32 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  _spawnJumpPuff(x, y) {
+  _spawnAfterimage() {
+    const ghost = this.add.image(this.player.x, this.player.y, this.player.texture.key)
+      .setFlipX(this.player.flipX)
+      .setDepth(13)
+      .setTint(0x38bdf8)
+      .setAlpha(0.55);
+    this.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      duration: 210,
+      onComplete: () => ghost.destroy()
+    });
+  }
+
+  _spawnDust(x, y, count = 5) {
     const p = this.add.particles(x, y, 'pixel_dot', {
-      speed: { min: 30, max: 90 },
-      angle: { min: 150, max: 390 },
-      scale: { start: 1.4, end: 0 },
-      alpha: { start: 0.9, end: 0 },
-      tint: 0xffffff,
+      speed: { min: 20, max: 75 },
+      angle: { min: 170, max: 370 },
+      scale: { start: 1.2, end: 0 },
+      alpha: { start: 0.75, end: 0 },
+      tint: 0xcbd5e1,
       lifespan: 260,
       emitting: false
     }).setDepth(16);
-    p.explode(8);
-    this.time.delayedCall(300, () => p.destroy());
+    p.explode(count);
+    this.time.delayedCall(280, () => p.destroy());
   }
 
   _spawnFireTrail(x, y) {
@@ -1042,7 +1091,6 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-// ---- BOOTSTRAP PHASER 3.80+ ----
 window.addEventListener('load', () => {
   const config = {
     type: Phaser.AUTO,

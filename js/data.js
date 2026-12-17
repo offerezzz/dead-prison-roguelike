@@ -1,15 +1,16 @@
 // DEAD PRISON — Game Balance, Arsenal, Mutations & Enemy Data
-// Tuned for deliberate, weighty combat & movement pacing
 
 window.DP_DATA = {
   PHYSICS: {
-    GRAVITY: 1080,
-    RUN_SPEED: 215,          // More deliberate, controlled run speed
-    JUMP_1: -495,
-    JUMP_2: -435,
-    DROP_THROUGH_MS: 240,
-    ROLL_DISTANCE: 148,      // Crisp, readable roll distance
-    ROLL_DURATION_MS: 290,
+    GRAVITY: 1120,
+    RUN_SPEED: 215,          // More deliberate, weighty side-scroller pace
+    RUN_ACCEL: 1500,         // Smooth responsive acceleration
+    RUN_DECEL: 1850,         // Crisp stop without sliding
+    JUMP_1: -505,
+    JUMP_2: -445,
+    DROP_THROUGH_MS: 220,
+    ROLL_DISTANCE: 155,
+    ROLL_DURATION_MS: 280,
     ROLL_COOLDOWN_MS: 580,
     RALLY_DURATION_MS: 2500,
     PARRY_WINDOW_MS: 350,
@@ -19,7 +20,7 @@ window.DP_DATA = {
     FLASK_HEAL_PCT: 0.55,
     FLASK_DRINK_MS: 750,
     TELEGRAPH_MS: 480,
-    HITSTOP_HEAVY_MS: 50,
+    HITSTOP_HEAVY_MS: 48,
     HITSTOP_PARRY_MS: 65
   },
 
@@ -27,7 +28,6 @@ window.DP_DATA = {
     rusty_sword: {
       id: 'rusty_sword',
       name: 'Ржавый Меч',
-      short: 'МЕЧ',
       icon: '⚔️',
       combo: [18, 22, 40],
       speed: 0.95,
@@ -39,26 +39,24 @@ window.DP_DATA = {
     twin_daggers: {
       id: 'twin_daggers',
       name: 'Кинжалы Ассасина',
-      short: 'КИНЖ',
       icon: '🗡️',
       combo: [14, 16, 26],
-      speed: 1.35,
+      speed: 1.4,
       range: 46,
       backstabCrit: true,
       shieldBreak: false,
-      desc: 'Быстрые удары. 100% КРИТ (2x) в спину!'
+      desc: 'Сверхбыстрые удары. 100% КРИТ (2x) в спину!'
     },
     heavy_broadsword: {
       id: 'heavy_broadsword',
       name: 'Двуручный Палаш',
-      short: 'ПАЛАШ',
       icon: '🪓',
       combo: [45, 55, 65],
       speed: 0.65,
       range: 72,
       backstabCrit: false,
       shieldBreak: true,
-      desc: 'Мощный размах, 65 урона, пробивает щиты!'
+      desc: 'Медленный размах, 65 урона, пробивает щиты!'
     }
   },
 
@@ -98,7 +96,6 @@ window.DP_DATA = {
     fire_grenade: {
       id: 'fire_grenade',
       name: 'Огненная Граната',
-      short: 'ГРАН',
       icon: '💣',
       cooldownMs: 5000,
       damage: 42,
@@ -108,7 +105,6 @@ window.DP_DATA = {
     bear_trap: {
       id: 'bear_trap',
       name: 'Медвежий Капкан',
-      short: 'КАПК',
       icon: '🪤',
       cooldownMs: 5000,
       damage: 25,
@@ -155,7 +151,7 @@ window.DP_DATA = {
       id: 'zombie',
       name: 'Гниющий Узник',
       hp: 55,
-      speed: 62,
+      speed: 68,
       damage: 16,
       range: 46,
       detectRange: 250,
@@ -169,7 +165,7 @@ window.DP_DATA = {
       id: 'archer',
       name: 'Скелет-Лучник',
       hp: 45,
-      speed: 58,
+      speed: 62,
       damage: 14,
       range: 270,
       detectRange: 330,
@@ -183,7 +179,7 @@ window.DP_DATA = {
       id: 'knight',
       name: 'Рыцарь со Щитом',
       hp: 110,
-      speed: 54,
+      speed: 60,
       damage: 24,
       range: 62,
       detectRange: 260,
@@ -197,7 +193,7 @@ window.DP_DATA = {
       id: 'gargoyle',
       name: 'Каменная Гаргулья',
       hp: 70,
-      speed: 105,
+      speed: 112,
       damage: 20,
       range: 52,
       detectRange: 310,
@@ -211,7 +207,7 @@ window.DP_DATA = {
       id: 'executioner',
       name: 'Палач с Цепью',
       hp: 150,
-      speed: 68,
+      speed: 74,
       damage: 32,
       range: 74,
       detectRange: 290,
@@ -226,7 +222,7 @@ window.DP_DATA = {
       id: 'boss',
       name: 'СМОТРИТЕЛЬ БЕЗДНЫ',
       hp: 520,
-      speed: 105,
+      speed: 110,
       damage: 34,
       range: 92,
       detectRange: 600,
