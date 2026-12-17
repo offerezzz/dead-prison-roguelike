@@ -1,14 +1,15 @@
-// DEAD PRISON — Rich Gothic Pixel-Art & Multi-Frame Animation Atlas Generator
-// Deep 4-tone gothic shading, #0a0a0e crisp outlines, volumetric parallax, full animation cycles
+// DEAD PRISON — Dead Cells High Peak Castle Palette & Rich Multi-Frame Pixel-Art Generator
+// Deep burgundy-charcoal solid stone walls, warm sandstone gothic arches, candlelit wood ledges,
+// barrels, crates, banners, statues, and rich multi-frame animations for Hero, Enemies & Boss.
 
 window.DP_SPRITES = {
   generateAll(scene) {
     this._scene = scene;
     this._buildTiles();
     this._buildProps();
-    this._buildHeroAnimations();
-    this._buildEnemyAnimations();
-    this._buildBossAnimations();
+    this._buildHero();
+    this._buildEnemies();
+    this._buildBoss();
     this._buildParallaxBGs();
   },
 
@@ -35,7 +36,7 @@ window.DP_SPRITES = {
           for (const [dx, dy] of dirs) {
             const ny = y + dy, nx = x + dx;
             if (ny >= 0 && ny < h && nx >= 0 && nx < w && grid[ny][nx] !== '.' && grid[ny][nx] !== ' ') {
-              px(ox + x, oy + y, '#0a0a0e');
+              px(ox + x, oy + y, '#120a12');
               break;
             }
           }
@@ -53,142 +54,151 @@ window.DP_SPRITES = {
   },
 
   _buildTiles() {
-    // Rich weathered dungeon stone bricks with bevels, cracks, speckles & hanging moss
-    const drawStone = (px, withMoss) => {
-      px(0, 0, '#0a0a10', 16, 16);
-      const bricks = [
-        [1, 1, 6, 6, '#363952', '#494e6e', '#656c94', '#232538'],
-        [8, 1, 7, 6, '#32354c', '#434866', '#5e658c', '#202233'],
-        [1, 8, 3, 7, '#2f3247', '#3f4461', '#585f85', '#1d1f2e'],
-        [5, 8, 6, 7, '#383b54', '#4c5173', '#687099', '#232538'],
-        [12, 8, 3, 7, '#30334a', '#414663', '#5a6187', '#1e2030']
-      ];
-      bricks.forEach(([bx, by, bw, bh, base, mid, hi, sh]) => {
-        px(bx, by, sh, bw, bh);
-        px(bx, by, base, bw - 1, bh - 1);
-        px(bx, by, mid, bw - 2, bh - 2);
-        px(bx, by, hi, bw - 1, 1);
-        px(bx, by, hi, 1, bh - 2);
-      });
-      // Weathering & stone chips
-      px(3, 3, '#171826', 1, 2);
-      px(4, 4, '#171826', 1, 1);
-      px(10, 3, '#171826', 2, 1);
-      px(7, 11, '#171826', 1, 2);
-      px(9, 10, '#6d759e', 1, 1);
-      px(2, 12, '#6d759e', 1, 1);
-
-      if (withMoss) {
-        // Lush dark-emerald dungeon moss & top stone lip
-        px(0, 0, '#0f291c', 16, 2);
-        px(1, 0, '#1e5235', 14, 1);
-        px(2, 0, '#368f56', 5, 1);
-        px(9, 0, '#368f56', 5, 1);
-        px(3, 1, '#4db870', 3, 1);
-        px(10, 1, '#4db870', 3, 1);
-        // Hanging moss tendrils
-        px(2, 2, '#1e5235', 2, 2);
-        px(3, 4, '#0f291c', 1, 1);
-        px(7, 2, '#1e5235', 1, 2);
-        px(11, 2, '#1e5235', 2, 2);
-        px(12, 3, '#368f56', 1, 1);
+    // Deep burgundy-plum solid dungeon masonry (like High Peak Castle foreground terrain)
+    const drawSolid = (px, isTopFloor) => {
+      px(0, 0, '#2e1a27', 16, 16); // rich plum-charcoal core
+      // Subtle organic mortar & stone texture inside solid mass
+      px(1, 3, '#251420', 6, 4);
+      px(9, 2, '#36202f', 5, 5);
+      px(3, 10, '#36202f', 7, 4);
+      px(11, 9, '#251420', 4, 5);
+      px(6, 7, '#22111d', 3, 2);
+      if (isTopFloor) {
+        // Warm sandstone-lit top cobble rim
+        px(0, 0, '#140b12', 16, 1);
+        px(0, 1, '#9c8a7e', 16, 2);
+        px(0, 1, '#c4b4a3', 7, 1);
+        px(9, 1, '#b8a797', 6, 1);
+        px(0, 3, '#5c424e', 16, 2);
+        px(4, 2, '#3b2433', 1, 2);
+        px(11, 2, '#3b2433', 1, 2);
       }
     };
-    this._makeCanvas('tile_stone', 16, 16, 2, (px) => drawStone(px, false));
-    this._makeCanvas('tile_stone_moss', 16, 16, 2, (px) => drawStone(px, true));
+    this._makeCanvas('tile_stone', 16, 16, 2, (px) => drawSolid(px, false));
+    this._makeCanvas('tile_stone_moss', 16, 16, 2, (px) => drawSolid(px, true));
 
-    // One-way heavy timber platform with iron braces & studs
+    // Warm golden-oak one-way ledge platform (matching screenshot wooden shelves)
     this._makeCanvas('tile_wood_plat', 16, 8, 2, (px) => {
-      px(0, 0, '#0a0a0e', 16, 7);
-      px(0, 1, '#3d2214', 16, 5);
-      px(0, 1, '#5e3621', 16, 4);
-      px(0, 1, '#854e30', 16, 2);
-      px(0, 1, '#a86943', 16, 1);
-      px(5, 1, '#24120a', 1, 5);
-      px(11, 1, '#24120a', 1, 5);
-      // Forged iron straps + rivets
-      px(1, 1, '#313542', 2, 5);
-      px(1, 2, '#9aa5bf', 1, 1);
-      px(2, 4, '#666f85', 1, 1);
-      px(13, 1, '#313542', 2, 5);
-      px(14, 2, '#9aa5bf', 1, 1);
-      px(13, 4, '#666f85', 1, 1);
+      px(0, 0, '#1a1014', 16, 7);
+      px(0, 1, '#6e3f22', 16, 5);
+      px(0, 1, '#a8652c', 16, 3);
+      px(0, 1, '#dea44d', 16, 1); // warm candlelit top bevel
+      px(5, 2, '#4f2b16', 1, 4);
+      px(11, 2, '#4f2b16', 1, 4);
+      px(2, 4, '#3d2113', 2, 2);
+      px(12, 4, '#3d2113', 2, 2);
     });
 
-    // Blood-stained iron floor spikes
+    // Steel Castle Spikes (blue-grey steel with bright tips)
     this._makeCanvas('tile_spike', 16, 16, 2, (px) => {
-      [1, 6, 11].forEach((sx) => {
-        px(sx + 1, 3, '#0a0a0e', 2, 13);
-        px(sx, 7, '#0a0a0e', 4, 9);
-        px(sx + 1, 4, '#d8e1f0', 1, 11);
-        px(sx + 2, 5, '#596173', 1, 10);
-        px(sx, 10, '#828ba1', 1, 5);
-        px(sx + 3, 10, '#363b47', 1, 5);
-        px(sx + 1, 4, '#c1121f', 1, 3);
-        px(sx + 2, 5, '#780000', 1, 2);
+      const spikes = [1, 6, 11];
+      spikes.forEach((sx) => {
+        px(sx + 1, 3, '#120a12', 2, 13);
+        px(sx, 8, '#120a12', 4, 8);
+        px(sx + 1, 4, '#d8e3f2', 1, 11);
+        px(sx + 2, 6, '#6d7d96', 1, 9);
+        px(sx, 11, '#8c9eb8', 1, 4);
+        px(sx + 3, 11, '#465166', 1, 4);
       });
-      px(0, 14, '#0a0a0e', 16, 2);
-      px(1, 15, '#3b404d', 14, 1);
+      px(0, 14, '#120a12', 16, 2);
+      px(1, 15, '#465166', 14, 1);
     });
   },
 
   _buildProps() {
-    // 4-frame animated flickering wall torch
-    for (let f = 0; f < 4; f++) {
+    // Flickering Wall Sconce / Candle Cluster (3 frames, warm golden flame)
+    for (let f = 0; f < 3; f++) {
       this._makeCanvas(`torch_${f}`, 12, 16, 2, (px) => {
-        px(4, 9, '#0a0a0e', 4, 7);
-        px(5, 10, '#5a3a28', 2, 5);
-        px(3, 8, '#0a0a0e', 6, 2);
-        px(4, 8, '#737b8f', 4, 1);
-        const shift = [0, -1, 0, 1][f];
-        const tall = f % 2 === 0 ? 0 : 1;
-        px(4 + shift, 2 + tall, '#c1121f', 4, 6 - tall);
-        px(5 + shift, 1 + tall, '#e85d04', 2, 2);
-        px(4 + shift, 4, '#ff9f1c', 3, 4);
-        px(5 + shift, 5, '#fff3b0', 2, 3);
-        px(5 + shift, 6, '#ffffff', 1, 2);
+        const s = f === 1 ? -1 : f === 2 ? 1 : 0;
+        // Wax candles on small shelf
+        px(2, 11, '#140b12', 3, 5);
+        px(3, 12, '#e8dcc8', 1, 4);
+        px(6, 9, '#140b12', 4, 7);
+        px(7, 10, '#f2e8d5', 2, 6);
+        // Warm flames
+        px(3 + s, 9, '#f59f00', 1, 2);
+        px(7 + s, 5, '#e8590c', 2, 4);
+        px(7 + s, 6, '#ffd43b', 2, 3);
+        px(7 + s, 7, '#fff9db', 1, 2);
       });
     }
 
-    // Forged Iron Chest (closed & open)
+    // Castle Decor Props: Wooden Barrel, Crate Stack, Hanging Castle Banner
+    this._makeCanvas('prop_barrel', 14, 16, 2, (px) => {
+      px(2, 2, '#140b12', 10, 14);
+      px(3, 3, '#6e4226', 8, 12);
+      px(4, 3, '#8f5834', 4, 12);
+      px(3, 5, '#3b3742', 8, 2);
+      px(3, 11, '#3b3742', 8, 2);
+      px(4, 5, '#6e6878', 3, 1);
+      px(4, 11, '#6e6878', 3, 1);
+    });
+
+    this._makeCanvas('prop_crate', 16, 16, 2, (px) => {
+      px(1, 1, '#140b12', 14, 14);
+      px(2, 2, '#7a4b2a', 12, 12);
+      px(3, 3, '#9c643b', 10, 10);
+      px(2, 2, '#59331a', 12, 2);
+      px(2, 12, '#59331a', 12, 2);
+      px(2, 2, '#59331a', 2, 12);
+      px(12, 2, '#59331a', 2, 12);
+      px(5, 5, '#59331a', 6, 1);
+      px(5, 9, '#59331a', 6, 1);
+    });
+
+    // Hanging Royal Banner (2 gentle sway frames)
+    for (let f = 0; f < 2; f++) {
+      this._makeCanvas(`prop_banner_${f}`, 16, 32, 2, (px) => {
+        px(1, 1, '#4a3c36', 14, 2);
+        px(2, 3, '#3c4959', 12, 24);
+        px(3, 3, '#4f6073', 10, 22);
+        // Gold castle emblem
+        px(7, 8, '#c7b377', 2, 10);
+        px(5, 11, '#c7b377', 1, 6);
+        px(10, 11, '#c7b377', 1, 6);
+        // Swallowtail bottom with sway
+        px(2 + f, 27, '#3c4959', 5, 3);
+        px(9 + f, 27, '#3c4959', 5, 3);
+      });
+    }
+
+    // Forged Iron Chest
     this._makeCanvas('chest_closed', 16, 14, 2, (px) => {
-      px(1, 3, '#0a0a0e', 14, 11);
-      px(2, 4, '#5c331c', 12, 9);
-      px(2, 4, '#874d2c', 12, 3);
-      px(2, 4, '#a6643c', 12, 1);
-      px(2, 4, '#3e4457', 2, 9);
-      px(12, 4, '#3e4457', 2, 9);
-      px(2, 7, '#0a0a0e', 12, 1);
-      px(7, 6, '#b8860b', 2, 3);
-      px(7, 6, '#ffe066', 2, 1);
+      px(1, 3, '#140b12', 14, 11);
+      px(2, 4, '#6e3f24', 12, 9);
+      px(2, 4, '#9c5c34', 12, 3);
+      px(2, 4, '#4a4654', 2, 9);
+      px(12, 4, '#4a4654', 2, 9);
+      px(2, 7, '#140b12', 12, 1);
+      px(7, 6, '#c48f22', 2, 3);
+      px(7, 6, '#f2ca52', 2, 1);
     });
 
     this._makeCanvas('chest_open', 16, 14, 2, (px) => {
-      px(1, 2, '#0a0a0e', 14, 12);
-      px(2, 3, '#331c0f', 12, 4);
-      px(2, 7, '#5c331c', 12, 6);
-      px(2, 7, '#3e4457', 2, 6);
-      px(12, 7, '#3e4457', 2, 6);
-      px(4, 6, '#ffd166', 8, 2);
-      px(6, 5, '#fff3b0', 4, 1);
+      px(1, 2, '#140b12', 14, 12);
+      px(2, 3, '#3b2113', 12, 4);
+      px(2, 7, '#6e3f24', 12, 6);
+      px(2, 7, '#4a4654', 2, 6);
+      px(12, 7, '#4a4654', 2, 6);
+      px(4, 6, '#f2ca52', 8, 2);
     });
 
-    // Mutation Altar with glowing runes & levitating crystal
+    // Mutation Altar
     this._makeCanvas('altar', 20, 24, 2, (px) => {
-      px(2, 18, '#0a0a0e', 16, 6);
-      px(3, 19, '#333447', 14, 4);
-      px(4, 19, '#575975', 12, 1);
-      px(5, 8, '#0a0a0e', 10, 11);
-      px(6, 9, '#262738', 8, 9);
-      px(7, 9, '#4c4e6b', 4, 9);
-      px(8, 1, '#0a0a0e', 4, 7);
-      px(9, 2, '#9d4edd', 2, 5);
-      px(9, 2, '#f0d9ff', 1, 2);
-      px(7, 12, '#c77dff', 6, 1);
-      px(9, 14, '#e0aaff', 2, 3);
+      px(2, 18, '#140b12', 16, 6);
+      px(3, 19, '#574a52', 14, 4);
+      px(4, 19, '#85747b', 12, 1);
+      px(5, 8, '#140b12', 10, 11);
+      px(6, 9, '#42363e', 8, 9);
+      px(7, 9, '#6e5c66', 4, 9);
+      px(8, 2, '#140b12', 4, 6);
+      px(9, 3, '#8f4ca8', 2, 4);
+      px(9, 3, '#d4a6e6', 1, 2);
+      px(8, 12, '#c28ad6', 4, 1);
+      px(9, 14, '#c28ad6', 2, 2);
     });
 
-    // Hooded Merchant NPC
+    // Merchant NPC
     this._makeCanvas('merchant', 16, 20, 2, (px) => {
       const grid = [
         '.....ggggg......',
@@ -206,60 +216,58 @@ window.DP_SPRITES = {
         '..gGbbbbbbGg....',
         '...gbbbbbbg.....',
         '...gbb..bbg.....',
-        '...gbb..bbg.....',
         '...gdd..ddg.....',
         '...ddd..ddd.....'
       ];
       this._drawGrid(px, grid, {
-        g: '#16382e', G: '#2a6f5b', b: '#4a2e1d', Y: '#ffd166', y: '#5eead4', d: '#1c1824'
-      }, 0, 2);
+        g: '#2b4d3f', G: '#41735d', b: '#593622', Y: '#e3b24b', y: '#f5d78e', d: '#241a21'
+      }, 0, 3);
     });
 
     // Boss Gate
     this._makeCanvas('boss_gate', 16, 48, 2, (px) => {
-      px(1, 0, '#0a0a0e', 14, 48);
+      px(1, 0, '#140b12', 14, 48);
       for (let x = 3; x <= 11; x += 4) {
-        px(x, 1, '#313445', 2, 46);
-        px(x, 1, '#686e87', 1, 46);
+        px(x, 1, '#473e47', 2, 46);
+        px(x, 1, '#756873', 1, 46);
       }
       for (let y = 6; y < 46; y += 10) {
-        px(2, y, '#212330', 12, 2);
-        px(2, y, '#555b73', 12, 1);
+        px(2, y, '#302730', 12, 2);
+        px(2, y, '#61535f', 12, 1);
       }
-      px(5, 20, '#800f2f', 6, 6);
-      px(6, 21, '#ff4d6d', 4, 4);
-      px(7, 22, '#0a0a0e', 1, 1);
-      px(9, 22, '#0a0a0e', 1, 1);
+      px(5, 20, '#781422', 6, 6);
+      px(6, 21, '#c93446', 4, 4);
     });
 
-    // Biome Portal
-    this._makeCanvas('portal', 20, 28, 2, (px) => {
-      px(2, 2, '#0a0a0e', 16, 26);
-      px(3, 3, '#383a4f', 14, 24);
-      px(5, 5, '#0b1d3a', 10, 22);
-      px(6, 6, '#0077b6', 8, 20);
-      px(7, 8, '#00b4d8', 6, 16);
-      px(8, 10, '#90e0ef', 4, 12);
-      px(9, 13, '#ffffff', 2, 6);
-    });
+    // Animated Biome Portal (2 frames)
+    for (let f = 0; f < 2; f++) {
+      this._makeCanvas(`portal_${f}`, 20, 28, 2, (px) => {
+        px(2, 2, '#140b12', 16, 26);
+        px(3, 3, '#524652', 14, 24);
+        px(5, 5, '#192a47', 10, 22);
+        px(6, 6, '#2b598a', 8, 20);
+        px(7 + f, 8, '#5a99c4', 6 - f, 16);
+        px(8, 10 + f, '#c7e3f5', 4, 12 - f * 2);
+      });
+    }
 
-    // Projectiles, Drops, FX
+    // Projectiles, Drops, FX, Stun Star
     this._makeCanvas('arrow', 12, 4, 2, (px) => {
-      px(0, 1, '#0a0a0e', 12, 2);
+      px(0, 1, '#140b12', 12, 2);
       px(1, 1, '#a66b3c', 8, 1);
-      px(9, 0, '#e2e8f0', 2, 3);
-      px(0, 0, '#ff4d6d', 2, 3);
+      px(9, 0, '#d6deeb', 2, 3);
+      px(0, 0, '#c93446', 2, 3);
     });
 
     this._makeCanvas('grenade', 8, 8, 2, (px) => {
-      px(2, 2, '#0a0a0e', 5, 5);
-      px(3, 3, '#4a4e5e', 3, 3);
-      px(4, 1, '#ff9f1c', 2, 2);
-      px(4, 0, '#fff3b0', 1, 1);
+      px(2, 2, '#140b12', 5, 5);
+      px(3, 3, '#524d5c', 3, 3);
+      px(4, 1, '#e87a1a', 2, 2);
+      px(4, 0, '#ffe899', 1, 1);
     });
 
     this._makeCanvas('trap_open', 14, 6, 2, (px) => {
-      px(1, 3, '#0a0a0e', 12, 3);
+      px(1, 3, '#140b12', 12, 3);
       px(2, 4, '#6d758a', 10, 1);
       px(2, 1, '#b8c1d9', 1, 3);
       px(5, 2, '#b8c1d9', 1, 2);
@@ -268,404 +276,415 @@ window.DP_SPRITES = {
     });
 
     this._makeCanvas('coin', 8, 8, 2, (px) => {
-      px(2, 1, '#0a0a0e', 4, 6);
-      px(1, 2, '#0a0a0e', 6, 4);
-      px(2, 2, '#d4a017', 4, 4);
-      px(2, 2, '#ffe066', 2, 2);
+      px(2, 1, '#140b12', 4, 6);
+      px(1, 2, '#140b12', 6, 4);
+      px(2, 2, '#c78c18', 4, 4);
+      px(2, 2, '#f5d061', 2, 2);
     });
 
     this._makeCanvas('cell', 8, 8, 2, (px) => {
-      px(2, 1, '#0a0a0e', 4, 6);
-      px(1, 2, '#0a0a0e', 6, 4);
-      px(2, 2, '#00b4d8', 4, 4);
-      px(3, 2, '#caf0f8', 2, 2);
+      px(2, 1, '#140b12', 4, 6);
+      px(1, 2, '#140b12', 6, 4);
+      px(2, 2, '#3d8bc2', 4, 4);
+      px(3, 2, '#b8e2ff', 2, 2);
     });
 
     this._makeCanvas('pixel_dot', 3, 3, 2, (px) => {
       px(0, 0, '#ffffff', 3, 3);
     });
 
+    this._makeCanvas('stun_star', 7, 7, 2, (px) => {
+      px(3, 0, '#fff3b0', 1, 7);
+      px(0, 3, '#fff3b0', 7, 1);
+      px(2, 2, '#ffd43b', 3, 3);
+    });
+
     this._makeCanvas('telegraph_bang', 8, 14, 2, (px) => {
-      px(2, 1, '#0a0a0e', 4, 9);
-      px(2, 11, '#0a0a0e', 4, 3);
-      px(3, 2, '#ffdd00', 2, 7);
-      px(3, 2, '#ffffff', 1, 3);
-      px(3, 12, '#ffdd00', 2, 1);
+      px(2, 1, '#140b12', 4, 9);
+      px(2, 11, '#140b12', 4, 3);
+      px(3, 2, '#f5b800', 2, 7);
+      px(3, 2, '#fff5cc', 1, 3);
+      px(3, 12, '#f5b800', 2, 1);
     });
 
     this._makeCanvas('parry_fx', 14, 20, 2, (px) => {
-      px(4, 1, '#70f3ff', 6, 18);
-      px(2, 3, '#70f3ff', 10, 14);
-      px(5, 3, '#ffffff', 4, 14);
+      px(4, 1, '#d9a441', 6, 18);
+      px(2, 3, '#f5d061', 10, 14);
+      px(5, 3, '#fff9db', 4, 14);
     });
   },
 
-  _buildHeroAnimations() {
+  _buildHero() {
+    // Rich multi-frame hero animations:
+    // idle (4), run (6), jump (2), fall (2), land (1), roll (4), attack1/2/3 (2 frames each), parry (1), heal (2), hurt (1)
     const pal = {
-      d: '#161826', // armor shadow
-      b: '#2b304a', // armor base
-      h: '#525b82', // armor highlight
-      l: '#7b87b8', // armor rim light
-      c: '#6e1423', // scarf shadow
-      C: '#c9184a', // scarf base
-      r: '#ff4d6d', // scarf highlight
-      e: '#38bdf8', // eye flame outer
-      E: '#e0f2fe', // eye flame core
-      W: '#ffffff', // pure white glow
-      k: '#0e0e16', // head void
-      g: '#d4a017', // belt/pommel gold
-      f: '#22c55e'  // healing flask green
+      d: '#1c2033', b: '#333b59', h: '#5b6791',
+      c: '#6b1623', C: '#b8253b', r: '#e3495b',
+      e: '#e88b2e', E: '#fff099', // warm glowing prisoner eye flame
+      k: '#14101a',
+      m: '#7d859c', M: '#c8d1e0', W: '#ffffff',
+      g: '#3ca355', G: '#72d987'
     };
 
-    const drawHero = (key, o = {}) => {
+    const drawHeroPose = (key, opts) => {
       this._makeCanvas(key, 32, 32, 2, (px) => {
-        const bob = o.bob || 0;
-        const lean = o.lean || 0;
-        const legL = o.legL || 0;
-        const legR = o.legR || 0;
-        const legLY = o.legLY || 0;
-        const legRY = o.legRY || 0;
+        const bob = opts.bob || 0;
+        const lean = opts.lean || 0;
+        const legL = opts.legL || 0;
+        const legR = opts.legR || 0;
+        const squat = opts.squat || 0;
 
-        // 4-frame tumbling roll animation
-        if (o.rollFrame !== undefined) {
-          const rf = o.rollFrame;
+        if (opts.rollFrame !== undefined) {
+          // 4-frame spinning tucked somersault
+          const rf = opts.rollFrame;
+          const oy = 14 + (rf % 2);
+          const ox = 8;
           const rollGrid = [
-            '.....cccccc.....',
-            '...ccCCCCCCcc...',
-            '..cCCddbbddCCc..',
-            '.cCddbbhhbbddCc.',
-            '.cCdbkEWkbbdCc..',
-            '.cCdbkeeeBbdCc..',
-            '..cCddbbbbddCc..',
-            '...ccddbbddcc...',
-            '.....cccccc.....'
+            '....cccccc....',
+            '..ccCCCCCCcc..',
+            '.cCCddbbddCCc.',
+            'cCddbbhhbbddCc',
+            rf % 2 === 0 ? 'cCdbkEEkbbdCc.' : 'cCdbbbkEEkdCc.',
+            'cCddbbbbbbddCc',
+            '.cCddbbbbddCc.',
+            '..ccddbbddcc..',
+            '....cccccc....'
           ];
-          this._drawGrid(px, rollGrid, pal, 8, 15 + (rf % 2));
-          // Spinning motion streak
-          const sx = rf === 0 ? 6 : rf === 1 ? 12 : rf === 2 ? 18 : 10;
-          const sy = rf === 0 ? 15 : rf === 1 ? 13 : rf === 2 ? 19 : 22;
-          px(sx, sy, '#ff4d6d', 6, 2);
-          px(sx + 1, sy, '#ffffff', 3, 1);
+          this._drawGrid(px, rollGrid, pal, ox, oy);
           return;
         }
 
-        // Head with flickering flame eye
-        const hx = 12 + lean;
-        const hy = 6 + bob + (o.squash ? 2 : 0);
-        const eyeRow = o.eyePulse ? '.dkEWkd.' : '.dkEekd.';
+        // Head
+        const hx = 12 + lean, hy = 7 + bob + squat;
         const headGrid = [
           '..dddd..',
-          '.dbbhl..',
+          '.dbbbhd.',
           '.dkkkkd.',
-          eyeRow,
+          opts.hurt ? '.dkrrkd.' : '.dkEekd.',
           '.dkkkkd.',
           '.cCCrCc.'
         ];
         this._drawGrid(px, headGrid, pal, hx, hy);
 
-        // Flowing cloak back
-        const cloakFlap = o.cloakFlap || 0;
-        px(9 + lean - cloakFlap, 13 + bob, '#0a0a0e', 4, 8);
-        px(10 + lean - cloakFlap, 14 + bob, '#1b1e30', 2, 6);
-
-        // Armored Torso with belt & rim highlight
-        const tx = 11 + lean;
-        const ty = 12 + bob + (o.squash ? 1 : 0);
+        // Torso
+        const tx = 11 + lean, ty = 13 + bob + squat;
         const torsoGrid = [
           '.cCCCCc..',
-          '.dbbbhld.',
-          'ddbbbhld.',
+          '.dbbbhhd.',
+          'ddbbbhhd.',
           'ddbbbbdd.',
-          '.dggbbdd.',
+          '.dbbbbdd.',
           '.ddbbddd.'
         ];
         this._drawGrid(px, torsoGrid, pal, tx, ty);
 
         // Legs
-        if (o.jumpPose === 1) {
-          // Rising jump: one knee high
-          px(12, 18 + bob, '#0a0a0e', 4, 6);
-          px(13, 19 + bob, '#2b304a', 2, 4);
-          px(16, 17 + bob, '#0a0a0e', 4, 5);
-          px(17, 18 + bob, '#525b82', 2, 3);
-        } else if (o.jumpPose === 2) {
-          // Apex / air tuck
-          px(11, 18 + bob, '#0a0a0e', 4, 5);
-          px(12, 19 + bob, '#2b304a', 2, 3);
-          px(16, 18 + bob, '#0a0a0e', 4, 5);
-          px(17, 19 + bob, '#525b82', 2, 3);
-        } else if (o.fallPose) {
-          // Falling: legs trailing downward
-          const fShift = o.fallPose === 2 ? 1 : 0;
-          px(11 - fShift, 19 + bob, '#0a0a0e', 4, 8);
-          px(12 - fShift, 20 + bob, '#161826', 2, 6);
-          px(16 + fShift, 18 + bob, '#0a0a0e', 4, 8);
-          px(17 + fShift, 19 + bob, '#525b82', 2, 6);
-        } else if (o.squash) {
-          // Landing crouch squash
-          px(10, 20, '#0a0a0e', 5, 6);
-          px(11, 21, '#2b304a', 3, 4);
-          px(16, 20, '#0a0a0e', 5, 6);
-          px(17, 21, '#525b82', 3, 4);
+        if (opts.jumpPose) {
+          const jOff = opts.jumpPose === 2 ? -1 : 0;
+          px(12, 19 + bob + jOff, '#120a12', 4, 5);
+          px(13, 20 + bob + jOff, '#333b59', 2, 3);
+          px(16, 18 + bob - jOff, '#120a12', 4, 5);
+          px(17, 19 + bob - jOff, '#5b6791', 2, 3);
         } else {
-          // Standard grounded / running stride
-          px(12 + legL, 18 + bob + legLY, '#0a0a0e', 4, 9 - legLY);
-          px(13 + legL, 19 + bob + legLY, '#161826', 2, 7 - legLY);
-          px(13 + legL, 24 + bob, '#525b82', 2, 2);
+          const legH = squat ? 6 : 8;
+          px(12 + legL, 19 + bob + squat, '#120a12', 4, legH);
+          px(13 + legL, 20 + bob + squat, '#1c2033', 2, legH - 2);
+          px(13 + legL, 20 + bob + squat + legH - 4, '#5b6791', 2, 2);
 
-          px(16 + legR, 18 + bob + legRY, '#0a0a0e', 4, 9 - legRY);
-          px(17 + legR, 19 + bob + legRY, '#2b304a', 2, 7 - legRY);
-          px(17 + legR, 24 + bob, '#7b87b8', 2, 2);
+          px(16 + legR, 19 + bob + squat, '#120a12', 4, legH);
+          px(17 + legR, 20 + bob + squat, '#333b59', 2, legH - 2);
+          px(17 + legR, 20 + bob + squat + legH - 4, '#5b6791', 2, 2);
         }
 
-        // Special action overlays: Attack (3 phases per combo), Parry, Drink, Hurt
-        if (o.attackCombo) {
-          const c = o.attackCombo;
-          const p = o.attackPhase; // 0 = windup, 1 = active slash, 2 = follow-through
-          if (p === 0) {
-            // Blade pulled back with glint
-            px(8, 12, '#0a0a0e', 6, 3);
-            px(9, 13, '#cbd5e1', 4, 1);
-            px(9, 12, '#38bdf8', 2, 1);
-          } else if (p === 1) {
-            if (c === 1) {
-              px(17, 12, '#38bdf8', 14, 4);
-              px(19, 13, '#ffffff', 11, 2);
-              px(25, 10, '#38bdf8', 6, 2);
-              px(24, 16, '#38bdf8', 6, 2);
-            } else if (c === 2) {
-              px(16, 17, '#ff4d6d', 7, 3);
-              px(21, 13, '#ff4d6d', 8, 4);
-              px(25, 7, '#ff4d6d', 6, 7);
-              px(22, 13, '#ffffff', 6, 2);
-              px(27, 8, '#ffffff', 2, 5);
-            } else {
-              // Massive 3rd-hit golden-orange cleave
-              px(15, 3, '#ff9f1c', 12, 4);
-              px(23, 5, '#ff9f1c', 8, 14);
-              px(18, 17, '#ff9f1c', 12, 5);
-              px(17, 4, '#ffffff', 9, 2);
-              px(25, 6, '#ffffff', 4, 12);
-              px(20, 18, '#ffffff', 8, 2);
-            }
-          } else {
-            // Follow-through dissipation sparks
-            const col = c === 1 ? '#38bdf8' : c === 2 ? '#ff4d6d' : '#ffbe0b';
-            px(24, 14, col, 5, 2);
-            px(27, 11, '#ffffff', 2, 1);
-            px(26, 18, col, 3, 1);
-          }
-        } else if (o.parryFrame !== undefined) {
-          // Raised shield in front
-          const pxOff = o.parryFrame === 1 ? 2 : 0;
-          px(19 + pxOff, 10, '#0a0a0e', 6, 12);
-          px(20 + pxOff, 11, '#475569', 4, 10);
-          px(21 + pxOff, 12, '#94a3b8', 2, 8);
-          px(21 + pxOff, 14, '#70f3ff', 2, 4);
-        } else if (o.drinkFrame !== undefined) {
-          // Holding glowing green flask up to hood
-          const fy = o.drinkFrame === 1 ? 9 : 11;
-          px(18, fy, '#0a0a0e', 4, 5);
-          px(19, fy + 1, '#22c55e', 2, 3);
-          px(19, fy + 1, '#bbf7d0', 1, 1);
-        } else if (o.hurt) {
-          // Recoil pose with red flash spark
-          px(16, 10, '#ff4757', 4, 2);
-          px(18, 14, '#ffffff', 2, 2);
+        // Special stances & 2-frame weapon slash arcs
+        if (opts.parry) {
+          // Raised buckler shield in front
+          px(19, 10, '#120a12', 5, 13);
+          px(20, 11, '#8c96a8', 3, 11);
+          px(21, 12, '#f5d061', 1, 9);
+        } else if (opts.heal) {
+          // Holding glowing green healing flask to mouth
+          px(18, 10 + bob, '#120a12', 4, 5);
+          px(19, 11 + bob, '#3ca355', 2, 3);
+          px(19, 11 + bob, '#72d987', 1, 1);
+        } else if (opts.attack === '1a') {
+          // Windup back
+          px(6, 13, '#120a12', 8, 3);
+          px(7, 14, '#c8d1e0', 6, 1);
+        } else if (opts.attack === '1b') {
+          // Crisp horizontal steel-gold slash arc
+          px(18, 13, '#f5b841', 13, 3);
+          px(20, 14, '#ffffff', 11, 1);
+          px(25, 11, '#e87a1a', 5, 2);
+          px(24, 16, '#e87a1a', 5, 2);
+        } else if (opts.attack === '2a') {
+          px(15, 19, '#120a12', 7, 3);
+          px(16, 20, '#c8d1e0', 5, 1);
+        } else if (opts.attack === '2b') {
+          // Upward crimson-white sweep
+          px(17, 17, '#e3495b', 6, 2);
+          px(21, 13, '#e3495b', 7, 4);
+          px(25, 8, '#e3495b', 5, 7);
+          px(22, 14, '#ffffff', 6, 1);
+          px(26, 9, '#ffffff', 2, 5);
+        } else if (opts.attack === '3a') {
+          // Overhead heavy windup
+          px(13, 2, '#120a12', 4, 10);
+          px(14, 3, '#c8d1e0', 2, 8);
+        } else if (opts.attack === '3b') {
+          // Massive overhead golden cleave
+          px(16, 4, '#f08c00', 12, 3);
+          px(23, 6, '#f08c00', 7, 13);
+          px(19, 17, '#f08c00', 10, 4);
+          px(18, 5, '#fff3bf', 9, 1);
+          px(25, 7, '#fff3bf', 3, 12);
+          px(21, 18, '#fff3bf', 6, 2);
         } else {
-          // Resting sword at side
-          px(17 + lean, 15 + bob, '#0a0a0e', 8, 3);
-          px(18 + lean, 16 + bob, '#cbd5e1', 6, 1);
-          px(17 + lean, 15 + bob, '#ffd166', 2, 2);
+          // Rested sword
+          px(17 + lean, 15 + bob + squat, '#120a12', 8, 3);
+          px(18 + lean, 16 + bob + squat, '#c8d1e0', 6, 1);
+          px(17 + lean, 15 + bob + squat, '#d9a441', 2, 2);
         }
       });
     };
 
-    // 4-frame breathing Idle
-    drawHero('hero_idle_0', { bob: 0, eyePulse: false, cloakFlap: 0 });
-    drawHero('hero_idle_1', { bob: 1, eyePulse: true, cloakFlap: 0 });
-    drawHero('hero_idle_2', { bob: 1, eyePulse: false, cloakFlap: 1 });
-    drawHero('hero_idle_3', { bob: 0, eyePulse: true, cloakFlap: 1 });
+    // 4-frame Idle breathing cycle
+    drawHeroPose('hero_idle_0', { bob: 0 });
+    drawHeroPose('hero_idle_1', { bob: 1 });
+    drawHeroPose('hero_idle_2', { bob: 1, legL: 0, legR: 0 });
+    drawHeroPose('hero_idle_3', { bob: 0 });
 
-    // 6-frame fluid Run cycle with forward lean & leg lift
-    drawHero('hero_run_0', { bob: 0, lean: 1, legL: -4, legR: 3, legLY: 0, legRY: 2, cloakFlap: 2 });
-    drawHero('hero_run_1', { bob: 1, lean: 1, legL: -2, legR: 2, legLY: 1, legRY: 0, cloakFlap: 1 });
-    drawHero('hero_run_2', { bob: 0, lean: 1, legL: 0, legR: -1, legLY: 2, legRY: 0, cloakFlap: 2 });
-    drawHero('hero_run_3', { bob: 0, lean: 1, legL: 3, legR: -4, legLY: 2, legRY: 0, cloakFlap: 3 });
-    drawHero('hero_run_4', { bob: 1, lean: 1, legL: 2, legR: -2, legLY: 0, legRY: 1, cloakFlap: 2 });
-    drawHero('hero_run_5', { bob: 0, lean: 1, legL: -1, legR: 0, legLY: 0, legRY: 2, cloakFlap: 1 });
+    // 6-frame Smooth Run cycle
+    drawHeroPose('hero_run_0', { bob: 0, lean: 1, legL: -4, legR: 4 });
+    drawHeroPose('hero_run_1', { bob: 1, lean: 1, legL: -2, legR: 2 });
+    drawHeroPose('hero_run_2', { bob: 0, lean: 1, legL: 0, legR: 0 });
+    drawHeroPose('hero_run_3', { bob: 0, lean: 1, legL: 4, legR: -4 });
+    drawHeroPose('hero_run_4', { bob: 1, lean: 1, legL: 2, legR: -2 });
+    drawHeroPose('hero_run_5', { bob: 0, lean: 1, legL: 0, legR: 0 });
 
-    // Jump (2), Fall (2), Land (1)
-    drawHero('hero_jump_0', { bob: -1, jumpPose: 1, cloakFlap: 2 });
-    drawHero('hero_jump_1', { bob: -1, jumpPose: 2, cloakFlap: 3, eyePulse: true });
-    drawHero('hero_fall_0', { bob: 0, fallPose: 1, cloakFlap: 2 });
-    drawHero('hero_fall_1', { bob: 0, fallPose: 2, cloakFlap: 3 });
-    drawHero('hero_land', { bob: 1, squash: true, cloakFlap: 1 });
+    // Jump (2), Fall (2), Land squash (1)
+    drawHeroPose('hero_jump_0', { bob: -1, jumpPose: 1 });
+    drawHeroPose('hero_jump_1', { bob: -2, jumpPose: 2 });
+    drawHeroPose('hero_fall_0', { bob: 0, legL: -2, legR: 2 });
+    drawHeroPose('hero_fall_1', { bob: 1, legL: -3, legR: 3 });
+    drawHeroPose('hero_land', { bob: 1, squat: 2, legL: -2, legR: 2 });
 
-    // 4-frame Roll
-    for (let i = 0; i < 4; i++) drawHero(`hero_roll_${i}`, { rollFrame: i });
+    // 4-frame Spinning Roll
+    for (let r = 0; r < 4; r++) drawHeroPose(`hero_roll_${r}`, { rollFrame: r });
 
-    // 3-hit Combo x 3 frames each (windup, active, follow-through)
-    for (let c = 1; c <= 3; c++) {
-      for (let p = 0; p < 3; p++) {
-        drawHero(`hero_attack${c}_${p}`, {
-          bob: p === 1 ? 1 : 0,
-          lean: p === 1 ? 2 : p === 0 ? -1 : 1,
-          legL: p === 1 ? -3 : -1,
-          legR: p === 1 ? 4 : 2,
-          attackCombo: c,
-          attackPhase: p,
-          cloakFlap: p === 1 ? 3 : 1
-        });
-      }
-    }
+    // 2-frame Combo Attacks (windup + slash)
+    drawHeroPose('hero_attack1_0', { lean: -1, attack: '1a' });
+    drawHeroPose('hero_attack1_1', { lean: 2, legL: -2, legR: 3, attack: '1b' });
+    drawHeroPose('hero_attack2_0', { lean: 0, attack: '2a' });
+    drawHeroPose('hero_attack2_1', { lean: 2, legL: -1, legR: 3, attack: '2b' });
+    drawHeroPose('hero_attack3_0', { lean: -1, attack: '3a' });
+    drawHeroPose('hero_attack3_1', { lean: 3, legL: -3, legR: 4, attack: '3b' });
 
-    // Parry (2), Drink Flask (2), Hurt (1)
-    drawHero('hero_parry_0', { bob: 0, parryFrame: 0 });
-    drawHero('hero_parry_1', { bob: 0, parryFrame: 1, eyePulse: true });
-    drawHero('hero_drink_0', { bob: 0, drinkFrame: 0 });
-    drawHero('hero_drink_1', { bob: 1, drinkFrame: 1, eyePulse: true });
-    drawHero('hero_hurt', { bob: 0, lean: -2, hurt: true });
+    // Parry, Heal (2 frames), Hurt
+    drawHeroPose('hero_parry', { lean: 1, parry: true });
+    drawHeroPose('hero_heal_0', { bob: 0, heal: true });
+    drawHeroPose('hero_heal_1', { bob: 1, heal: true });
+    drawHeroPose('hero_hurt', { lean: -2, hurt: true, legL: -2, legR: 1 });
   },
 
-  _buildEnemyAnimations() {
-    const buildAnimSet = (type, w, h, drawPose) => {
-      for (let f = 0; f < 4; f++) this._makeCanvas(`enemy_${type}_walk_${f}`, w, h, 2, (px) => drawPose(px, 'walk', f));
-      for (let f = 0; f < 2; f++) this._makeCanvas(`enemy_${type}_windup_${f}`, w, h, 2, (px) => drawPose(px, 'windup', f));
-      for (let f = 0; f < 2; f++) this._makeCanvas(`enemy_${type}_attack_${f}`, w, h, 2, (px) => drawPose(px, 'attack', f));
-    };
-
-    // 1. Zombie Guard
-    const zPal = { s: '#253b23', b: '#43633d', h: '#729965', r: '#59251b', R: '#8c3b2b', m: '#524b47', M: '#a67b63', e: '#ff4757' };
-    buildAnimSet('zombie', 24, 24, (px, mode, f) => {
-      const bob = mode === 'walk' ? (f % 2) : 0;
-      const lunge = mode === 'attack' ? -2 : mode === 'windup' ? 2 : 0;
-      const legRow = (mode === 'walk' && (f === 1 || f === 3)) ? '....ss....ss....' : '.....ss..ss.....';
+  _buildEnemies() {
+    // 4-frame walk + dedicated attack pose for each of the 5 enemy types
+    const zPal = { s: '#2b4229', b: '#4a6b43', h: '#729965', r: '#59251b', R: '#8c3b2b', m: '#524b47', M: '#a37b63', e: '#e04848' };
+    for (let f = 0; f < 4; f++) {
+      const step = f === 0 ? '.....ss..ss.....' : f === 2 ? '....ss....ss....' : '.....ss.ss......';
+      this._makeCanvas(`enemy_zombie_${f}`, 24, 24, 2, (px) => {
+        const g = [
+          '......bbbb......',
+          '.....bhbbbs.....',
+          '.....bebbbs.....',
+          '......ssss......',
+          '....rrRRRRrr....',
+          '...rRbbbbbbRr...',
+          '..MMrbbbbbbRr...',
+          '.MMMrRssssRRr...',
+          '.mMM..rrrr......',
+          '......r..r......',
+          step,
+          step
+        ];
+        this._drawGrid(px, g, zPal, 4, 10 + (f % 2));
+      });
+    }
+    this._makeCanvas('enemy_zombie_atk', 24, 24, 2, (px) => {
       const g = [
-        '......bbbb......',
-        '.....bhbbbs.....',
-        '.....bebbbs.....',
-        '......ssss......',
-        '....rrRRRRrr....',
-        '...rRbbbbbbRr...',
-        '..MMrbbbbbbRr...',
-        '.MMMrRssssRRr...',
-        '.mMM..rrrr......',
-        '......r..r......',
-        legRow,
-        legRow
+        '.....bbbb.......',
+        '....bhbbbs......',
+        '....bebbbs......',
+        '.....ssss.......',
+        '..MMrrRRRRrr....',
+        '.MMMrRbbbbbbRr..',
+        '.mMMrbbbbbbRr...',
+        '....rRssssRRr...',
+        '.....rrrr.......',
+        '....ss..ss......',
+        '...ss....ss.....'
       ];
-      this._drawGrid(px, g, zPal, 4 + lunge, 10 + bob);
-      if (mode === 'attack' && f === 0) {
-        px(1, 14, '#ff4d6d', 6, 2);
-        px(2, 13, '#ffffff', 4, 1);
-      }
+      this._drawGrid(px, g, zPal, 2, 11);
     });
 
-    // 2. Skeleton Archer
-    const aPal = { w: '#ece8d9', g: '#a6a08d', d: '#5c5749', b: '#6e4226', B: '#b06d40', e: '#ff9f1c', s: '#dce6f2' };
-    buildAnimSet('archer', 24, 24, (px, mode, f) => {
-      const bob = mode === 'walk' ? (f % 2) : 0;
-      const legRow = (mode === 'walk' && (f === 1 || f === 3)) ? '......w....w....' : '.......w..w.....';
-      const bowDraw = mode === 'windup' ? 'B.ss' : 'B..s';
+    // 2. Skeleton Archer (4 walk + atk)
+    const aPal = { w: '#e8e4d5', g: '#a6a08d', d: '#5c5749', b: '#6e4226', B: '#a3653b', e: '#f0932b', s: '#dce6f2' };
+    for (let f = 0; f < 4; f++) {
+      const legs = f % 2 === 0 ? '.......w..w.....' : '......w....w....';
+      this._makeCanvas(`enemy_archer_${f}`, 24, 24, 2, (px) => {
+        const g = [
+          '......wwww......',
+          '.....wweggw.....',
+          '......wggw......',
+          '....B..ww.......',
+          '...B.s.wggw.....',
+          '..B..s.wddw.....',
+          '..B..s.wggw.....',
+          '...B.s..ww......',
+          '....B..g..g.....',
+          legs,
+          '.......g..g.....'
+        ];
+        this._drawGrid(px, g, aPal, 4, 11 + (f % 2));
+      });
+    }
+    this._makeCanvas('enemy_archer_atk', 24, 24, 2, (px) => {
       const g = [
         '......wwww......',
         '.....wweggw.....',
         '......wggw......',
-        '....B..ww.......',
-        `...${bowDraw}.wggw.....`,
-        `..${bowDraw}..wddw.....`,
-        `...${bowDraw}.wggw.....`,
-        '....B...ww......',
+        '...B...ww.......',
+        '..B.ss.wggw.....',
+        '.B...sswddw.....',
+        '..B.ss.wggw.....',
+        '...B....ww......',
         '.......g..g.....',
-        legRow,
-        '.......g..g.....'
+        '......w....w....'
       ];
-      this._drawGrid(px, g, aPal, 4, 11 + bob);
+      this._drawGrid(px, g, aPal, 4, 12);
     });
 
-    // 3. Tower Shield Knight
-    const kPal = { d: '#232736', b: '#495066', h: '#8b96b8', g: '#d4a017', G: '#ffe066', r: '#b81d24', R: '#ff4d6d' };
-    buildAnimSet('knight', 28, 28, (px, mode, f) => {
-      const bob = mode === 'walk' ? (f % 2) : 0;
-      const ox = mode === 'attack' ? 4 : mode === 'windup' ? 8 : 6;
+    // 3. Tower Shield Knight (4 walk + atk)
+    const kPal = { d: '#252936', b: '#495066', h: '#8590b0', g: '#c79518', G: '#f2cc52', r: '#9e1c24', R: '#d93d4a' };
+    for (let f = 0; f < 4; f++) {
+      this._makeCanvas(`enemy_knight_${f}`, 28, 28, 2, (px) => {
+        const g = [
+          '........RRRR....',
+          '.......rddddr...',
+          '.......dbhhbd...',
+          '.......dbggbd...',
+          '..gggg..dddd....',
+          '.gbbbbg.dbbbdd..',
+          '.gbhhbgdbbbhhd..',
+          '.gbGGbgdbbbbbd..',
+          '.gbhhbgdbbbbbd..',
+          '.gbbbbg.ddbbdd..',
+          '.gbbbbg.dd..dd..',
+          '.gddddg.bb..bb..',
+          '..gggg..dd..dd..'
+        ];
+        this._drawGrid(px, g, kPal, 6, 13 + (f % 2));
+      });
+    }
+    this._makeCanvas('enemy_knight_atk', 28, 28, 2, (px) => {
       const g = [
-        '........RRRR....',
-        '.......rddddr...',
-        '.......dbhhbd...',
-        '.......dbggbd...',
-        '..gggg..dddd....',
-        '.gbbbbg.dbbbdd..',
-        '.gbhhbgdbbbhhd..',
-        '.gbGGbgdbbbbbd..',
-        '.gbhhbgdbbbbbd..',
-        '.gbbbbg.ddbbdd..',
-        '.gbbbbg.dd..dd..',
-        '.gddddg.bb..bb..',
-        '..gggg..dd..dd..'
+        '.......RRRR.....',
+        '......rddddr....',
+        '......dbhhbd....',
+        '......dbggbd....',
+        'ggggg..dddd.....',
+        'gbbbbg.dbbbdd...',
+        'gbhhbgdbbbhhd...',
+        'gbGGbgdbbbbbd...',
+        'gbbbbg.ddbbdd...',
+        'gddddg.bb..bb...',
+        '.gggg..dd..dd...'
       ];
-      this._drawGrid(px, g, kPal, ox, 13 + bob);
-      if (mode === 'attack') {
-        px(1, 17, '#cbd5e1', 9, 2);
-        px(1, 16, '#ffffff', 4, 1);
-      }
+      this._drawGrid(px, g, kPal, 4, 14);
     });
 
-    // 4. Winged Stone Gargoyle
-    const gPal = { d: '#262836', b: '#4d5061', h: '#858aa3', e: '#ff3864' };
-    buildAnimSet('gargoyle', 28, 24, (px, mode, f) => {
-      const flap = f % 2;
+    // 4. Winged Stone Gargoyle (4 flap frames + atk)
+    const gPal = { d: '#2b2d38', b: '#4d5061', h: '#8388a3', e: '#d9384a' };
+    for (let f = 0; f < 4; f++) {
+      const wingUp = f === 0 || f === 1;
+      this._makeCanvas(`enemy_gargoyle_${f}`, 28, 24, 2, (px) => {
+        const g = [
+          wingUp ? '.dd..........dd.' : '................',
+          wingUp ? '.dbbd..hh..dbbd.' : '.......hh.......',
+          '..dbbdhbbhdbbd..',
+          '...dbbbeebbdd...',
+          wingUp ? '....ddbbbbdd....' : '.dd.ddbbbbdd.dd.',
+          wingUp ? '.....dbhhbd.....' : '.dbbddbhhbddbbd.',
+          '.....dbbbbd.....',
+          '....dd.dd.dd....'
+        ];
+        this._drawGrid(px, g, gPal, 6, 6 + (f % 2));
+      });
+    }
+    this._makeCanvas('enemy_gargoyle_atk', 28, 24, 2, (px) => {
       const g = [
-        flap === 0 ? '.dd..........dd.' : '................',
-        '.dbbd..hh..dbbd.',
+        '....dd....dd....',
+        '...dbbdhhdbbd...',
         '..dbbdhbbhdbbd..',
         '...dbbbeebbdd...',
         '....ddbbbbdd....',
-        '.....dbhhbd.....',
-        '.....dbbbbd.....',
-        '....dd.dd.dd....'
+        '...dddbhhbddd...',
+        '..dd..dddd..dd..'
       ];
-      this._drawGrid(px, g, gPal, 6, 6 + flap * 2);
+      this._drawGrid(px, g, gPal, 6, 7);
     });
 
-    // 5. Executioner with Great Axe
+    // 5. Executioner (4 walk + atk)
     const ePal = { d: '#1c1821', b: '#382c3e', h: '#634d6e', s: '#8f4f4f', S: '#c97b7b', m: '#575e70', M: '#a3adc4', W: '#e6ecf7', r: '#9e1b24' };
-    buildAnimSet('executioner', 32, 32, (px, mode, f) => {
-      const bob = mode === 'walk' ? (f % 2) : 0;
+    for (let f = 0; f < 4; f++) {
+      this._makeCanvas(`enemy_executioner_${f}`, 32, 32, 2, (px) => {
+        const g = [
+          '.........dddd........',
+          '........dbbbhd.......',
+          '........dbddbd.......',
+          '.WWMM....dddd........',
+          '.WMMM..ddbbbbdd......',
+          '.WMMM.ddbbhhbbdd.....',
+          '..mmm.dSSbbbbSSd.....',
+          '...m..dsSbbbbSsd.....',
+          '...m...ddrrrrdd......',
+          '...m...ddbbbbdd......',
+          '.......ddbb..bbdd....',
+          '.......ddbb..bbdd....',
+          '.......dddd..dddd....'
+        ];
+        this._drawGrid(px, g, ePal, 5, 17 + (f % 2));
+      });
+    }
+    this._makeCanvas('enemy_executioner_atk', 32, 32, 2, (px) => {
       const g = [
-        '.........dddd........',
-        '........dbbbhd.......',
-        '........dbddbd.......',
-        '.WWMM....dddd........',
-        '.WMMM..ddbbbbdd......',
-        '.WMMM.ddbbhhbbdd.....',
-        '..mmm.dSSbbbbSSd.....',
-        '...m..dsSbbbbSsd.....',
-        '...m...ddrrrrdd......',
-        '...m...ddbbbbdd......',
-        '.......ddbb..bbdd....',
-        '.......ddbb..bbdd....',
-        '.......dddd..dddd....'
+        '........dddd.........',
+        '.......dbbbhd........',
+        '.......dbddbd........',
+        'WWWMMM..dddd.........',
+        'WWMMMMddbbbbdd.......',
+        '.mmmmddbbhhbbdd......',
+        '.....dSSbbbbSSd......',
+        '......ddrrrrdd.......',
+        '......ddbbbbdd.......',
+        '.....ddbb..bbdd......',
+        '.....dddd..dddd......'
       ];
-      this._drawGrid(px, g, ePal, mode === 'attack' ? 3 : 5, 17 + bob);
-      if (mode === 'attack' && f === 0) {
-        px(0, 18, '#ff9f1c', 10, 4);
-        px(1, 19, '#ffffff', 7, 2);
-      }
+      this._drawGrid(px, g, ePal, 3, 18);
     });
   },
 
-  _buildBossAnimations() {
+  _buildBoss() {
     const bPal = {
-      d: '#14121f', b: '#2a243d', h: '#584c80',
-      g: '#b8860b', G: '#ffd166',
-      r: '#780000', R: '#c1121f', c: '#ff4d6d',
-      f: '#ff6d00', F: '#ffbe0b', W: '#ffffff'
+      d: '#17121f', b: '#302642', h: '#5a4c7a',
+      g: '#b8860b', G: '#f2ca52',
+      r: '#780000', R: '#b81d2a',
+      f: '#e8590c', F: '#ffd43b', W: '#fff9db',
+      m: '#495057', M: '#adb5bd'
     };
 
-    const drawBoss = (key, mode, f) => {
+    const drawBoss = (key, mode, bob = 0) => {
       this._makeCanvas(key, 32, 40, 2, (px) => {
-        const bob = (mode === 'idle' || mode === 'walk') ? (f % 2) : 0;
         const helm = [
           'G........G',
           'gG..dd..Gg',
@@ -694,92 +713,70 @@ window.DP_SPRITES = {
         this._drawGrid(px, body, bPal, 8, 10 + bob);
 
         if (mode === 'attack') {
-          px(0, 13 + f, '#0a0a0e', 17, 7);
-          px(1, 14 + f, '#ff6d00', 15, 5);
-          px(2, 15 + f, '#ffbe0b', 13, 3);
-          px(3, 16 + f, '#ffffff', 10, 1);
+          px(0, 14, '#140b12', 16, 6);
+          px(1, 15, '#e8590c', 14, 4);
+          px(2, 16, '#ffd43b', 12, 2);
+          px(3, 16, '#fff9db', 9, 1);
         } else if (mode === 'windup') {
-          // Sword raised high overhead glowing bright
-          px(5, 0, '#0a0a0e', 6, 18);
-          px(6, 1, '#ff6d00', 4, 15);
-          px(7, 2, '#fff3b0', 2, 12);
+          px(6, 0, '#140b12', 5, 16);
+          px(7, 1, '#e8590c', 3, 13);
+          px(8, 2, '#ffd43b', 1, 10);
         } else {
-          // Upright flaming greatsword with flickering tip
-          const fl = f % 2;
-          px(3, 6 + bob, '#0a0a0e', 5, 22);
+          px(3, 6 + bob, '#140b12', 5, 22);
           px(4, 7 + bob, '#adb5bd', 3, 18);
-          px(4, 6 + bob - fl, '#ff6d00', 3, 12 + fl);
-          px(5, 7 + bob - fl, '#ffbe0b', 1, 10);
-          px(2, 24 + bob, '#ffd166', 7, 2);
-          px(4, 26 + bob, '#780000', 3, 4);
+          px(4, 7 + bob, '#e8590c', 3, 11);
+          px(5, 8 + bob, '#ffd43b', 1, 9);
+          px(2, 24 + bob, '#f2ca52', 7, 2);
         }
       });
     };
 
-    for (let f = 0; f < 3; f++) drawBoss(`boss_idle_${f}`, 'idle', f);
-    for (let f = 0; f < 4; f++) drawBoss(`boss_walk_${f}`, 'walk', f);
-    for (let f = 0; f < 2; f++) drawBoss(`boss_windup_${f}`, 'windup', f);
-    for (let f = 0; f < 2; f++) drawBoss(`boss_attack_${f}`, 'attack', f);
+    drawBoss('boss_idle_0', 'idle', 0);
+    drawBoss('boss_idle_1', 'idle', 1);
+    drawBoss('boss_windup', 'windup', 0);
+    drawBoss('boss_attack', 'attack', 0);
   },
 
   _buildParallaxBGs() {
-    // Layer 1 (0.15): Gothic cathedral arches, moonlit stained-glass windows & diagonal light beams
+    // Layer 1 (scrollFactor 0.15): Warm sunlit-dusty sandstone castle interior arches (like screenshot!)
     this._makeCanvas('bg_layer1', 320, 180, 2, (px) => {
-      px(0, 0, '#090914', 320, 180);
-      px(0, 70, '#0e1022', 320, 60);
-      px(0, 130, '#14152b', 320, 50);
+      // Warm dusty slate-sandstone castle backdrop
+      px(0, 0, '#4b444f', 320, 180);
+      px(0, 0, '#5c545c', 320, 95);
+      px(0, 95, '#6b6061', 320, 85);
 
-      // Background stone wall courses
-      for (let y = 10; y < 180; y += 16) {
-        px(0, y, '#0b0c1a', 320, 1);
+      // Soft warm sunlight rays slanting down from high windows
+      for (let rx = 25; rx < 320; rx += 115) {
+        px(rx, 0, '#7a6f6b', 42, 180);
+        px(rx + 8, 0, '#8c7f75', 24, 180);
       }
 
-      // Moonlit stained-glass lancet windows + soft volumetric rays
-      for (let wx = 38; wx < 320; wx += 110) {
-        px(wx, 20, '#181b33', 38, 104);
-        px(wx + 4, 24, '#1b2e54', 30, 96);
-        px(wx + 8, 30, '#2a4d82', 22, 84);
-        px(wx + 12, 38, '#5aa9e6', 14, 62);
-        px(wx + 15, 44, '#90e0ef', 8, 34);
-        // Gothic mullions
-        px(wx + 18, 24, '#0c0d1c', 2, 96);
-        px(wx + 4, 56, '#0c0d1c', 30, 2);
-        px(wx + 4, 86, '#0c0d1c', 30, 2);
-        // Diagonal moonlight wash on floor
-        for (let i = 0; i < 16; i++) {
-          px(wx + 10 + i * 2, 124 + i * 3, 'rgba(90, 169, 230, 0.08)', 22, 3);
-        }
-      }
-
-      // Distant arches
-      for (let ax = 0; ax < 320; ax += 80) {
-        px(ax, 0, '#0c0d1a', 14, 180);
-        px(ax + 14, 0, '#16182e', 5, 180);
+      // Tall gothic cathedral alcoves & statues
+      for (let ax = 12; ax < 320; ax += 96) {
+        px(ax, 28, '#3b323d', 52, 132);
+        px(ax + 4, 34, '#4c414d', 44, 126);
+        px(ax + 8, 42, '#5e525c', 36, 118);
+        // Subtle knight statue silhouette inside alcove
+        px(ax + 20, 84, '#7d7074', 12, 54);
+        px(ax + 22, 74, '#8f8182', 8, 10);
+        px(ax + 16, 138, '#4a3d47', 20, 18);
       }
     });
 
-    // Layer 2 (0.40): Midground gothic columns, tattered crimson banners & rusted chains
+    // Layer 2 (scrollFactor 0.40): Midground warm stone pilasters, framed castle paintings & arches
     this._makeCanvas('bg_layer2', 240, 180, 2, (px) => {
-      for (let cx = 18; cx < 240; cx += 120) {
-        px(cx, 0, '#121324', 24, 180);
-        px(cx + 2, 0, '#1d2038', 18, 180);
-        px(cx + 4, 0, '#2c3052', 5, 180);
-        px(cx - 4, 18, '#252842', 32, 7);
-        px(cx - 4, 152, '#252842', 32, 8);
+      for (let cx = 14; cx < 240; cx += 120) {
+        px(cx, 0, '#362a33', 20, 180);
+        px(cx + 2, 0, '#4a3c45', 14, 180);
+        px(cx + 4, 0, '#615058', 4, 180);
+        px(cx - 4, 22, '#4a3c45', 28, 6);
+        px(cx - 4, 152, '#4a3c45', 28, 8);
       }
-      // Tattered crimson citadel banner
-      px(86, 0, '#4a0d1b', 16, 62);
-      px(88, 0, '#78142b', 12, 56);
-      px(93, 8, '#d4a017', 2, 26);
-      px(89, 16, '#d4a017', 10, 2);
-      // Hanging chains
-      [66, 178, 206].forEach((x, idx) => {
-        const len = 76 + (idx % 2) * 32;
-        for (let y = 0; y < len; y += 6) {
-          px(x, y, '#181a29', 3, 5);
-          px(x + 1, y + 1, '#3e425e', 1, 3);
-        }
-      });
+      // Framed royal painting on castle wall
+      px(64, 78, '#4f3728', 36, 44);
+      px(67, 81, '#8c6943', 30, 38);
+      px(69, 83, '#54687a', 26, 34);
+      px(77, 90, '#c4a878', 10, 22);
     });
   }
 };
