@@ -1,5 +1,5 @@
 // DEAD PRISON — Core Phaser 3.80+ 3-Biome / 3-Boss Action-Platformer Engine
-// Crash-safe diagnostics + centered parallax under camera zoom + Phaser.CANVAS mobile rendering
+// Loads real hand-drawn Gothicvania pixel-art spritesheets & backgrounds from GitHub via jsDelivr CDN
 
 window.DP_PENDING_START = { started: false, hardcore: false };
 
@@ -28,6 +28,13 @@ class GameScene extends Phaser.Scene {
     this.hardcore = !!(data && data.hardcore);
   }
 
+  preload() {
+    if (window.DP_ASSETS && !window.DP_ASSETS._preloaded) {
+      window.DP_ASSETS._preloaded = true;
+      window.DP_ASSETS.preload(this);
+    }
+  }
+
   create() {
     try {
       this._createSafe();
@@ -52,8 +59,14 @@ class GameScene extends Phaser.Scene {
     this.input.addPointer(3);
     if (this.input.mouse) this.input.mouse.disableContextMenu();
 
+    // Generate procedural base & fallback tiles/props once
     if (!this.textures.exists('hero_idle_0')) {
       window.DP_SPRITES.generateAll(this);
+    }
+    // Apply real hand-drawn GitHub pixel-art spritesheets & backgrounds on top!
+    if (window.DP_ASSETS && !window.DP_ASSETS._applied) {
+      window.DP_ASSETS.applyToTextures(this);
+      window.DP_ASSETS._applied = true;
     }
 
     this.level = window.DP_LEVEL_GEN.generate(this.biomeIndex);
@@ -62,7 +75,7 @@ class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.physics.world.gravity.y = window.DP_DATA.PHYSICS.GRAVITY;
 
-    // 3-LAYER BIOME-SPECIFIC PARALLAX (centered so camera zoom never clips edges!)
+    // 3-LAYER BIOME-SPECIFIC PARALLAX (centered so camera zoom never clips edges)
     const camW = Math.max(320, this.scale.width);
     const camH = Math.max(240, this.scale.height);
     this.bg1 = this.add.tileSprite(camW / 2, camH / 2, camW, camH, `bg1_b${this.biomeIndex}`)
@@ -167,8 +180,8 @@ class GameScene extends Phaser.Scene {
     // ---- PLAYER SETUP ----
     this._initPlayerState();
     this.player = this.physics.add.sprite(this.level.spawn.x, this.level.spawn.y, 'hero_idle_0').setDepth(15);
-    this.player.body.setSize(18, 36);
-    this.player.body.setOffset(15, 11);
+    this.player.body.setSize(18, 38);
+    this.player.body.setOffset(15, 10);
     this.player.setCollideWorldBounds(true);
 
     this.scarfGraphics = this.add.graphics().setDepth(14);
@@ -1221,7 +1234,7 @@ window.addEventListener('load', () => {
       parent: 'game-container',
       width: w,
       height: h,
-      backgroundColor: '#241320',
+      backgroundColor: '#0a1f2e',
       pixelArt: true,
       antialias: false,
       roundPixels: true,
