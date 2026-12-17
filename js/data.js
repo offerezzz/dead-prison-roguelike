@@ -1,15 +1,15 @@
-// DEAD PRISON — Game Balance, 3 Authentic Dead Cells Biomes, 3 Unique Bosses, Arsenal & Mutations
+// DEAD PRISON — Game Balance, 3 Biomes, 9 Unique Mobs, 3 Bosses, Arsenal & Mutations
 
 window.DP_DATA = {
   PHYSICS: {
-    GRAVITY: 1080,
-    RUN_SPEED: 215,
-    JUMP_1: -495,
-    JUMP_2: -435,
+    GRAVITY: 1060,
+    RUN_SPEED: 185,          // Slightly slower, weighty & controlled pacing
+    JUMP_1: -485,
+    JUMP_2: -425,
     DROP_THROUGH_MS: 240,
-    ROLL_DISTANCE: 148,
-    ROLL_DURATION_MS: 290,
-    ROLL_COOLDOWN_MS: 580,
+    ROLL_DISTANCE: 132,
+    ROLL_DURATION_MS: 300,
+    ROLL_COOLDOWN_MS: 600,
     RALLY_DURATION_MS: 2500,
     PARRY_WINDOW_MS: 350,
     PARRY_STUN_MS: 1600,
@@ -34,20 +34,20 @@ window.DP_DATA = {
     },
     2: {
       id: 2,
-      name: 'Закатные Стены',
+      name: 'Закатный Собор',
       bossType: 'boss_alchemist',
       bossTitle: 'ЧУМНОЙ АЛХИМИК',
-      fillColor: 0x0e0b16,
-      bgHex: '#d96b6b',
+      fillColor: 0x16101c,
+      bgHex: '#24182b',
       dustTints: [0xffd466, 0xff9c66]
     },
     3: {
       id: 3,
-      name: 'Тропа Обречённых',
+      name: 'Проклятый Лес',
       bossType: 'boss_timekeeper',
       bossTitle: 'ХРАНИТЕЛЬ ВРЕМЕНИ',
       fillColor: 0x120c21,
-      bgHex: '#362766',
+      bgHex: '#18142b',
       dustTints: [0x9ef5e8, 0xc77dff]
     }
   },
@@ -147,46 +147,22 @@ window.DP_DATA = {
   },
 
   MUTATIONS: [
-    {
-      id: 'blood_fury',
-      name: 'Кровавая Ярость',
-      icon: '🩸',
-      desc: 'Удары в спину накладывают кровотечение (5 урона/сек на 4 сек).'
-    },
-    {
-      id: 'necromancy',
-      name: 'Некромантия',
-      icon: '💀',
-      desc: 'Каждое убийство врага восстанавливает 3 HP.'
-    },
-    {
-      id: 'acrobat',
-      name: 'Акробат',
-      icon: '🔥',
-      desc: 'Уменьшает кулдаун Рывка на 35% и оставляет огненный след.'
-    },
-    {
-      id: 'executioner',
-      name: 'Палач',
-      icon: '⚰️',
-      desc: 'Мгновенно добивает врагов с HP ниже 15%.'
-    },
-    {
-      id: 'berserk',
-      name: 'Берсерк',
-      icon: '⚡',
-      desc: '+30% к урону ближнего боя в течение 4 сек после убийства.'
-    }
+    { id: 'blood_fury', name: 'Кровавая Ярость', icon: '🩸', desc: 'Удары в спину накладывают кровотечение (5 урона/сек на 4 сек).' },
+    { id: 'necromancy', name: 'Некромантия', icon: '💀', desc: 'Каждое убийство врага восстанавливает 3 HP.' },
+    { id: 'acrobat', name: 'Акробат', icon: '🔥', desc: 'Уменьшает кулдаун Рывка на 35% и оставляет огненный след.' },
+    { id: 'executioner', name: 'Палач', icon: '⚰️', desc: 'Мгновенно добивает врагов с HP ниже 15%.' },
+    { id: 'berserk', name: 'Берсерк', icon: '⚡', desc: '+30% к урону ближнего боя в течение 4 сек после убийства.' }
   ],
 
   ENEMIES: {
+    // 1. Skeleton — Double Sword Lunge
     zombie: {
       id: 'zombie',
-      name: 'Гниющий Узник',
+      name: 'Скелет-Воин',
       hp: 55,
-      speed: 62,
-      damage: 16,
-      range: 46,
+      speed: 58,
+      damage: 14,
+      range: 52,
       detectRange: 250,
       gold: 12,
       cells: 2,
@@ -194,13 +170,14 @@ window.DP_DATA = {
       ranged: false,
       flying: false
     },
+    // 2. Undead Archer — Aimed Arrow + Backstep
     archer: {
       id: 'archer',
       name: 'Нежить-Лучник',
       hp: 45,
-      speed: 58,
+      speed: 56,
       damage: 14,
-      range: 270,
+      range: 260,
       detectRange: 330,
       gold: 15,
       cells: 3,
@@ -208,13 +185,14 @@ window.DP_DATA = {
       ranged: true,
       flying: false
     },
+    // 3. Shield Knight — Frontal Block + Shield Bash Sweep
     knight: {
       id: 'knight',
-      name: 'Грибной Громила',
+      name: 'Рыцарь со Щитом',
       hp: 110,
-      speed: 54,
+      speed: 52,
       damage: 24,
-      range: 62,
+      range: 64,
       detectRange: 260,
       gold: 25,
       cells: 5,
@@ -222,13 +200,14 @@ window.DP_DATA = {
       ranged: false,
       flying: false
     },
+    // 4. Flying Eye — Swooping Dive-Bomb
     gargoyle: {
       id: 'gargoyle',
-      name: 'Споровый Червь',
-      hp: 70,
-      speed: 105,
-      damage: 20,
-      range: 52,
+      name: 'Око Бездны',
+      hp: 65,
+      speed: 98,
+      damage: 18,
+      range: 140,
       detectRange: 310,
       gold: 22,
       cells: 4,
@@ -236,13 +215,14 @@ window.DP_DATA = {
       ranged: false,
       flying: true
     },
+    // 5. Mushroom Brute — Leap Slam + Twin Spore Wave
     executioner: {
       id: 'executioner',
-      name: 'Палач с Цепью',
-      hp: 150,
-      speed: 68,
-      damage: 32,
-      range: 74,
+      name: 'Грибной Громила',
+      hp: 145,
+      speed: 62,
+      damage: 28,
+      range: 84,
       detectRange: 290,
       gold: 40,
       cells: 8,
@@ -251,11 +231,73 @@ window.DP_DATA = {
       flying: false,
       elite: true
     },
+    // 6. NEW: Goblin Sapper — Throws Bouncing Fire Bomb!
+    goblin: {
+      id: 'goblin',
+      name: 'Гоблин-Подрывник',
+      hp: 48,
+      speed: 78,
+      damage: 18,
+      range: 210,
+      detectRange: 300,
+      gold: 18,
+      cells: 3,
+      shielded: false,
+      ranged: true,
+      flying: false
+    },
+    // 7. NEW: Plague Rat — Low Frantic Floor Bite-Dash!
+    rat: {
+      id: 'rat',
+      name: 'Чумная Крыса',
+      hp: 36,
+      speed: 88,
+      damage: 12,
+      range: 115,
+      detectRange: 240,
+      gold: 10,
+      cells: 2,
+      shielded: false,
+      ranged: false,
+      flying: false
+    },
+    // 8. NEW: Barbarian Berserker — Leaping Overhead Axe Cleave!
+    barbarian: {
+      id: 'barbarian',
+      name: 'Варвар-Берсерк',
+      hp: 125,
+      speed: 72,
+      damage: 26,
+      range: 120,
+      detectRange: 280,
+      gold: 30,
+      cells: 6,
+      shielded: false,
+      ranged: false,
+      flying: false
+    },
+    // 9. NEW: Fallen Paladin — Melee Slash + Holy Shockwave Blade!
+    paladin: {
+      id: 'paladin',
+      name: 'Падший Паладин',
+      hp: 135,
+      speed: 60,
+      damage: 25,
+      range: 155,
+      detectRange: 290,
+      gold: 35,
+      cells: 7,
+      shielded: true,
+      ranged: false,
+      flying: false,
+      elite: true
+    },
+    // 3 UNIQUE BOSSES
     boss_warden: {
       id: 'boss_warden',
       name: 'СМОТРИТЕЛЬ БЕЗДНЫ',
       hp: 480,
-      speed: 105,
+      speed: 100,
       damage: 30,
       range: 96,
       detectRange: 620,
@@ -267,7 +309,7 @@ window.DP_DATA = {
       id: 'boss_alchemist',
       name: 'ЧУМНОЙ АЛХИМИК',
       hp: 580,
-      speed: 92,
+      speed: 88,
       damage: 32,
       range: 220,
       detectRange: 640,
@@ -279,7 +321,7 @@ window.DP_DATA = {
       id: 'boss_timekeeper',
       name: 'ХРАНИТЕЛЬ ВРЕМЕНИ',
       hp: 680,
-      speed: 145,
+      speed: 138,
       damage: 34,
       range: 190,
       detectRange: 660,
