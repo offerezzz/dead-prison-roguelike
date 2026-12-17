@@ -1,6 +1,6 @@
-// DEAD PRISON — Dead Cells High Peak Castle Palette & Rich Multi-Frame Pixel-Art Generator
-// Deep burgundy-charcoal solid stone walls, warm sandstone gothic arches, candlelit wood ledges,
-// barrels, crates, banners, statues, and rich multi-frame animations for Hero, Enemies & Boss.
+// DEAD PRISON — Dead Cells High Peak Castle Pixel-Art Generator
+// Deep burgundy-plum masonry, sunlit sandstone arches, golden candlelit ledges,
+// blue-steel wall & floor spikes, royal statues, blue braziers, banners, and multi-frame animations.
 
 window.DP_SPRITES = {
   generateAll(scene) {
@@ -36,7 +36,7 @@ window.DP_SPRITES = {
           for (const [dx, dy] of dirs) {
             const ny = y + dy, nx = x + dx;
             if (ny >= 0 && ny < h && nx >= 0 && nx < w && grid[ny][nx] !== '.' && grid[ny][nx] !== ' ') {
-              px(ox + x, oy + y, '#120a12');
+              px(ox + x, oy + y, '#140a14');
               break;
             }
           }
@@ -54,68 +54,88 @@ window.DP_SPRITES = {
   },
 
   _buildTiles() {
-    // Deep burgundy-plum solid dungeon masonry (like High Peak Castle foreground terrain)
+    // Deep burgundy-plum solid masonry matching High Peak Castle terrain
     const drawSolid = (px, isTopFloor) => {
-      px(0, 0, '#2e1a27', 16, 16); // rich plum-charcoal core
-      // Subtle organic mortar & stone texture inside solid mass
-      px(1, 3, '#251420', 6, 4);
-      px(9, 2, '#36202f', 5, 5);
-      px(3, 10, '#36202f', 7, 4);
-      px(11, 9, '#251420', 4, 5);
-      px(6, 7, '#22111d', 3, 2);
+      px(0, 0, '#361c2c', 16, 16);
+      px(1, 3, '#2b1523', 6, 4);
+      px(9, 2, '#402234', 5, 5);
+      px(3, 10, '#402234', 7, 4);
+      px(11, 9, '#2b1523', 4, 5);
       if (isTopFloor) {
-        // Warm sandstone-lit top cobble rim
-        px(0, 0, '#140b12', 16, 1);
-        px(0, 1, '#9c8a7e', 16, 2);
-        px(0, 1, '#c4b4a3', 7, 1);
-        px(9, 1, '#b8a797', 6, 1);
-        px(0, 3, '#5c424e', 16, 2);
-        px(4, 2, '#3b2433', 1, 2);
-        px(11, 2, '#3b2433', 1, 2);
+        // Warm sandstone-lit top cobble rim with subtle chiseled mortar
+        px(0, 0, '#160b14', 16, 1);
+        px(0, 1, '#a89687', 16, 2);
+        px(0, 1, '#d1c1b0', 7, 1);
+        px(9, 1, '#c4b3a3', 6, 1);
+        px(0, 3, '#614352', 16, 2);
+        px(4, 2, '#3b2030', 1, 2);
+        px(11, 2, '#3b2030', 1, 2);
       }
     };
     this._makeCanvas('tile_stone', 16, 16, 2, (px) => drawSolid(px, false));
     this._makeCanvas('tile_stone_moss', 16, 16, 2, (px) => drawSolid(px, true));
 
-    // Warm golden-oak one-way ledge platform (matching screenshot wooden shelves)
+    // Golden-oak one-way ledge platform (matching screenshot wooden shelves)
     this._makeCanvas('tile_wood_plat', 16, 8, 2, (px) => {
       px(0, 0, '#1a1014', 16, 7);
-      px(0, 1, '#6e3f22', 16, 5);
-      px(0, 1, '#a8652c', 16, 3);
-      px(0, 1, '#dea44d', 16, 1); // warm candlelit top bevel
+      px(0, 1, '#754322', 16, 5);
+      px(0, 1, '#b56d2d', 16, 3);
+      px(0, 1, '#ebba59', 16, 1);
       px(5, 2, '#4f2b16', 1, 4);
       px(11, 2, '#4f2b16', 1, 4);
       px(2, 4, '#3d2113', 2, 2);
       px(12, 4, '#3d2113', 2, 2);
     });
 
-    // Steel Castle Spikes (blue-grey steel with bright tips)
+    // Floor Spikes (blue-steel castle spikes)
     this._makeCanvas('tile_spike', 16, 16, 2, (px) => {
       const spikes = [1, 6, 11];
       spikes.forEach((sx) => {
-        px(sx + 1, 3, '#120a12', 2, 13);
-        px(sx, 8, '#120a12', 4, 8);
-        px(sx + 1, 4, '#d8e3f2', 1, 11);
-        px(sx + 2, 6, '#6d7d96', 1, 9);
-        px(sx, 11, '#8c9eb8', 1, 4);
-        px(sx + 3, 11, '#465166', 1, 4);
+        px(sx + 1, 3, '#140a14', 2, 13);
+        px(sx, 8, '#140a14', 4, 8);
+        px(sx + 1, 4, '#e2eefc', 1, 11);
+        px(sx + 2, 6, '#5c77a3', 1, 9);
+        px(sx, 11, '#8fb0db', 1, 4);
+        px(sx + 3, 11, '#394b6b', 1, 4);
       });
-      px(0, 14, '#120a12', 16, 2);
-      px(1, 15, '#465166', 14, 1);
+      px(0, 14, '#140a14', 16, 2);
+      px(1, 15, '#394b6b', 14, 1);
+    });
+
+    // Wall Spikes pointing RIGHT (mounted on left wall of vertical drop shaft, like screenshot!)
+    this._makeCanvas('tile_spike_left', 10, 16, 2, (px) => {
+      px(0, 0, '#140a14', 2, 16);
+      [1, 6, 11].forEach((sy) => {
+        px(1, sy + 1, '#140a14', 9, 2);
+        px(1, sy, '#140a14', 5, 4);
+        px(1, sy + 1, '#e2eefc', 8, 1);
+        px(1, sy + 2, '#5c77a3', 7, 1);
+        px(1, sy, '#8fb0db', 4, 1);
+      });
+    });
+
+    // Wall Spikes pointing LEFT (mounted on right wall)
+    this._makeCanvas('tile_spike_right', 10, 16, 2, (px) => {
+      px(8, 0, '#140a14', 2, 16);
+      [1, 6, 11].forEach((sy) => {
+        px(0, sy + 1, '#140a14', 9, 2);
+        px(4, sy, '#140a14', 5, 4);
+        px(1, sy + 1, '#e2eefc', 8, 1);
+        px(2, sy + 2, '#5c77a3', 7, 1);
+        px(5, sy, '#8fb0db', 4, 1);
+      });
     });
   },
 
   _buildProps() {
-    // Flickering Wall Sconce / Candle Cluster (3 frames, warm golden flame)
+    // Warm Wax Candle Cluster (3 frames)
     for (let f = 0; f < 3; f++) {
       this._makeCanvas(`torch_${f}`, 12, 16, 2, (px) => {
         const s = f === 1 ? -1 : f === 2 ? 1 : 0;
-        // Wax candles on small shelf
         px(2, 11, '#140b12', 3, 5);
-        px(3, 12, '#e8dcc8', 1, 4);
+        px(3, 12, '#efe3ce', 1, 4);
         px(6, 9, '#140b12', 4, 7);
-        px(7, 10, '#f2e8d5', 2, 6);
-        // Warm flames
+        px(7, 10, '#f7eedc', 2, 6);
         px(3 + s, 9, '#f59f00', 1, 2);
         px(7 + s, 5, '#e8590c', 2, 4);
         px(7 + s, 6, '#ffd43b', 2, 3);
@@ -123,21 +143,36 @@ window.DP_SPRITES = {
       });
     }
 
-    // Castle Decor Props: Wooden Barrel, Crate Stack, Hanging Castle Banner
+    // Cyan-Teal Brazier Flame (like the glowing blue brazier in screenshot's lower alcove!)
+    for (let f = 0; f < 3; f++) {
+      this._makeCanvas(`torch_blue_${f}`, 14, 18, 2, (px) => {
+        const s = f === 1 ? -1 : f === 2 ? 1 : 0;
+        px(4, 11, '#140b12', 6, 7);
+        px(5, 12, '#4a4352', 4, 5);
+        px(3, 10, '#140b12', 8, 2);
+        px(4, 10, '#786e82', 6, 1);
+        px(5 + s, 3, '#1c8ca6', 4, 7);
+        px(6 + s, 2, '#3bc9db', 2, 6);
+        px(6 + s, 5, '#c5f6fa', 2, 4);
+      });
+    }
+
+    // Wooden Barrel
     this._makeCanvas('prop_barrel', 14, 16, 2, (px) => {
       px(2, 2, '#140b12', 10, 14);
-      px(3, 3, '#6e4226', 8, 12);
-      px(4, 3, '#8f5834', 4, 12);
+      px(3, 3, '#734628', 8, 12);
+      px(4, 3, '#965e38', 4, 12);
       px(3, 5, '#3b3742', 8, 2);
       px(3, 11, '#3b3742', 8, 2);
-      px(4, 5, '#6e6878', 3, 1);
-      px(4, 11, '#6e6878', 3, 1);
+      px(4, 5, '#736c7d', 3, 1);
+      px(4, 11, '#736c7d', 3, 1);
     });
 
+    // Wooden Crate
     this._makeCanvas('prop_crate', 16, 16, 2, (px) => {
       px(1, 1, '#140b12', 14, 14);
-      px(2, 2, '#7a4b2a', 12, 12);
-      px(3, 3, '#9c643b', 10, 10);
+      px(2, 2, '#7d4d2c', 12, 12);
+      px(3, 3, '#a36a3f', 10, 10);
       px(2, 2, '#59331a', 12, 2);
       px(2, 12, '#59331a', 12, 2);
       px(2, 2, '#59331a', 2, 12);
@@ -146,19 +181,31 @@ window.DP_SPRITES = {
       px(5, 9, '#59331a', 6, 1);
     });
 
-    // Hanging Royal Banner (2 gentle sway frames)
+    // Castle Alcove Knight Statue (like screenshot's warm lit statue!)
+    this._makeCanvas('prop_statue', 22, 34, 2, (px) => {
+      px(2, 28, '#4a3d42', 18, 6);
+      px(4, 26, '#69585c', 14, 3);
+      px(5, 11, '#5e4f54', 12, 16);
+      px(7, 12, '#877576', 8, 14);
+      px(8, 13, '#ab9894', 3, 12);
+      px(8, 4, '#69585c', 6, 7);
+      px(9, 5, '#9c8985', 4, 5);
+      // Held stone greatsword
+      px(10, 12, '#473a3f', 2, 14);
+      px(8, 14, '#ab9894', 6, 2);
+    });
+
+    // Hanging Castle Banner (2 gentle sway frames, matching grey-blue banner with gold motif)
     for (let f = 0; f < 2; f++) {
-      this._makeCanvas(`prop_banner_${f}`, 16, 32, 2, (px) => {
+      this._makeCanvas(`prop_banner_${f}`, 16, 34, 2, (px) => {
         px(1, 1, '#4a3c36', 14, 2);
-        px(2, 3, '#3c4959', 12, 24);
-        px(3, 3, '#4f6073', 10, 22);
-        // Gold castle emblem
-        px(7, 8, '#c7b377', 2, 10);
-        px(5, 11, '#c7b377', 1, 6);
-        px(10, 11, '#c7b377', 1, 6);
-        // Swallowtail bottom with sway
-        px(2 + f, 27, '#3c4959', 5, 3);
-        px(9 + f, 27, '#3c4959', 5, 3);
+        px(2, 3, '#44505e', 12, 25);
+        px(3, 3, '#586778', 10, 23);
+        px(7, 8, '#cfc082', 2, 11);
+        px(5, 11, '#cfc082', 1, 6);
+        px(10, 11, '#cfc082', 1, 6);
+        px(2 + f, 28, '#44505e', 5, 4);
+        px(9 + f, 28, '#44505e', 5, 4);
       });
     }
 
@@ -239,7 +286,7 @@ window.DP_SPRITES = {
       px(6, 21, '#c93446', 4, 4);
     });
 
-    // Animated Biome Portal (2 frames)
+    // Animated Biome Portal
     for (let f = 0; f < 2; f++) {
       this._makeCanvas(`portal_${f}`, 20, 28, 2, (px) => {
         px(2, 2, '#140b12', 16, 26);
@@ -251,7 +298,7 @@ window.DP_SPRITES = {
       });
     }
 
-    // Projectiles, Drops, FX, Stun Star
+    // Projectiles, Drops, FX
     this._makeCanvas('arrow', 12, 4, 2, (px) => {
       px(0, 1, '#140b12', 12, 2);
       px(1, 1, '#a66b3c', 8, 1);
@@ -261,7 +308,7 @@ window.DP_SPRITES = {
 
     this._makeCanvas('grenade', 8, 8, 2, (px) => {
       px(2, 2, '#140b12', 5, 5);
-      px(3, 3, '#524d5c', 3, 3);
+      px(3, 3, '#8f2440', 3, 3);
       px(4, 1, '#e87a1a', 2, 2);
       px(4, 0, '#ffe899', 1, 1);
     });
@@ -315,12 +362,10 @@ window.DP_SPRITES = {
   },
 
   _buildHero() {
-    // Rich multi-frame hero animations:
-    // idle (4), run (6), jump (2), fall (2), land (1), roll (4), attack1/2/3 (2 frames each), parry (1), heal (2), hurt (1)
     const pal = {
       d: '#1c2033', b: '#333b59', h: '#5b6791',
       c: '#6b1623', C: '#b8253b', r: '#e3495b',
-      e: '#e88b2e', E: '#fff099', // warm glowing prisoner eye flame
+      e: '#e88b2e', E: '#fff099',
       k: '#14101a',
       m: '#7d859c', M: '#c8d1e0', W: '#ffffff',
       g: '#3ca355', G: '#72d987'
@@ -335,10 +380,8 @@ window.DP_SPRITES = {
         const squat = opts.squat || 0;
 
         if (opts.rollFrame !== undefined) {
-          // 4-frame spinning tucked somersault
           const rf = opts.rollFrame;
           const oy = 14 + (rf % 2);
-          const ox = 8;
           const rollGrid = [
             '....cccccc....',
             '..ccCCCCCCcc..',
@@ -350,11 +393,10 @@ window.DP_SPRITES = {
             '..ccddbbddcc..',
             '....cccccc....'
           ];
-          this._drawGrid(px, rollGrid, pal, ox, oy);
+          this._drawGrid(px, rollGrid, pal, 8, oy);
           return;
         }
 
-        // Head
         const hx = 12 + lean, hy = 7 + bob + squat;
         const headGrid = [
           '..dddd..',
@@ -366,7 +408,6 @@ window.DP_SPRITES = {
         ];
         this._drawGrid(px, headGrid, pal, hx, hy);
 
-        // Torso
         const tx = 11 + lean, ty = 13 + bob + squat;
         const torsoGrid = [
           '.cCCCCc..',
@@ -378,61 +419,52 @@ window.DP_SPRITES = {
         ];
         this._drawGrid(px, torsoGrid, pal, tx, ty);
 
-        // Legs
         if (opts.jumpPose) {
           const jOff = opts.jumpPose === 2 ? -1 : 0;
-          px(12, 19 + bob + jOff, '#120a12', 4, 5);
+          px(12, 19 + bob + jOff, '#140a14', 4, 5);
           px(13, 20 + bob + jOff, '#333b59', 2, 3);
-          px(16, 18 + bob - jOff, '#120a12', 4, 5);
+          px(16, 18 + bob - jOff, '#140a14', 4, 5);
           px(17, 19 + bob - jOff, '#5b6791', 2, 3);
         } else {
           const legH = squat ? 6 : 8;
-          px(12 + legL, 19 + bob + squat, '#120a12', 4, legH);
+          px(12 + legL, 19 + bob + squat, '#140a14', 4, legH);
           px(13 + legL, 20 + bob + squat, '#1c2033', 2, legH - 2);
           px(13 + legL, 20 + bob + squat + legH - 4, '#5b6791', 2, 2);
 
-          px(16 + legR, 19 + bob + squat, '#120a12', 4, legH);
+          px(16 + legR, 19 + bob + squat, '#140a14', 4, legH);
           px(17 + legR, 20 + bob + squat, '#333b59', 2, legH - 2);
           px(17 + legR, 20 + bob + squat + legH - 4, '#5b6791', 2, 2);
         }
 
-        // Special stances & 2-frame weapon slash arcs
         if (opts.parry) {
-          // Raised buckler shield in front
-          px(19, 10, '#120a12', 5, 13);
+          px(19, 10, '#140a14', 5, 13);
           px(20, 11, '#8c96a8', 3, 11);
           px(21, 12, '#f5d061', 1, 9);
         } else if (opts.heal) {
-          // Holding glowing green healing flask to mouth
-          px(18, 10 + bob, '#120a12', 4, 5);
+          px(18, 10 + bob, '#140a14', 4, 5);
           px(19, 11 + bob, '#3ca355', 2, 3);
           px(19, 11 + bob, '#72d987', 1, 1);
         } else if (opts.attack === '1a') {
-          // Windup back
-          px(6, 13, '#120a12', 8, 3);
+          px(6, 13, '#140a14', 8, 3);
           px(7, 14, '#c8d1e0', 6, 1);
         } else if (opts.attack === '1b') {
-          // Crisp horizontal steel-gold slash arc
           px(18, 13, '#f5b841', 13, 3);
           px(20, 14, '#ffffff', 11, 1);
           px(25, 11, '#e87a1a', 5, 2);
           px(24, 16, '#e87a1a', 5, 2);
         } else if (opts.attack === '2a') {
-          px(15, 19, '#120a12', 7, 3);
+          px(15, 19, '#140a14', 7, 3);
           px(16, 20, '#c8d1e0', 5, 1);
         } else if (opts.attack === '2b') {
-          // Upward crimson-white sweep
           px(17, 17, '#e3495b', 6, 2);
           px(21, 13, '#e3495b', 7, 4);
           px(25, 8, '#e3495b', 5, 7);
           px(22, 14, '#ffffff', 6, 1);
           px(26, 9, '#ffffff', 2, 5);
         } else if (opts.attack === '3a') {
-          // Overhead heavy windup
-          px(13, 2, '#120a12', 4, 10);
+          px(13, 2, '#140a14', 4, 10);
           px(14, 3, '#c8d1e0', 2, 8);
         } else if (opts.attack === '3b') {
-          // Massive overhead golden cleave
           px(16, 4, '#f08c00', 12, 3);
           px(23, 6, '#f08c00', 7, 13);
           px(19, 17, '#f08c00', 10, 4);
@@ -440,21 +472,18 @@ window.DP_SPRITES = {
           px(25, 7, '#fff3bf', 3, 12);
           px(21, 18, '#fff3bf', 6, 2);
         } else {
-          // Rested sword
-          px(17 + lean, 15 + bob + squat, '#120a12', 8, 3);
+          px(17 + lean, 15 + bob + squat, '#140a14', 8, 3);
           px(18 + lean, 16 + bob + squat, '#c8d1e0', 6, 1);
           px(17 + lean, 15 + bob + squat, '#d9a441', 2, 2);
         }
       });
     };
 
-    // 4-frame Idle breathing cycle
     drawHeroPose('hero_idle_0', { bob: 0 });
     drawHeroPose('hero_idle_1', { bob: 1 });
-    drawHeroPose('hero_idle_2', { bob: 1, legL: 0, legR: 0 });
+    drawHeroPose('hero_idle_2', { bob: 1 });
     drawHeroPose('hero_idle_3', { bob: 0 });
 
-    // 6-frame Smooth Run cycle
     drawHeroPose('hero_run_0', { bob: 0, lean: 1, legL: -4, legR: 4 });
     drawHeroPose('hero_run_1', { bob: 1, lean: 1, legL: -2, legR: 2 });
     drawHeroPose('hero_run_2', { bob: 0, lean: 1, legL: 0, legR: 0 });
@@ -462,17 +491,14 @@ window.DP_SPRITES = {
     drawHeroPose('hero_run_4', { bob: 1, lean: 1, legL: 2, legR: -2 });
     drawHeroPose('hero_run_5', { bob: 0, lean: 1, legL: 0, legR: 0 });
 
-    // Jump (2), Fall (2), Land squash (1)
     drawHeroPose('hero_jump_0', { bob: -1, jumpPose: 1 });
     drawHeroPose('hero_jump_1', { bob: -2, jumpPose: 2 });
     drawHeroPose('hero_fall_0', { bob: 0, legL: -2, legR: 2 });
     drawHeroPose('hero_fall_1', { bob: 1, legL: -3, legR: 3 });
     drawHeroPose('hero_land', { bob: 1, squat: 2, legL: -2, legR: 2 });
 
-    // 4-frame Spinning Roll
     for (let r = 0; r < 4; r++) drawHeroPose(`hero_roll_${r}`, { rollFrame: r });
 
-    // 2-frame Combo Attacks (windup + slash)
     drawHeroPose('hero_attack1_0', { lean: -1, attack: '1a' });
     drawHeroPose('hero_attack1_1', { lean: 2, legL: -2, legR: 3, attack: '1b' });
     drawHeroPose('hero_attack2_0', { lean: 0, attack: '2a' });
@@ -480,7 +506,6 @@ window.DP_SPRITES = {
     drawHeroPose('hero_attack3_0', { lean: -1, attack: '3a' });
     drawHeroPose('hero_attack3_1', { lean: 3, legL: -3, legR: 4, attack: '3b' });
 
-    // Parry, Heal (2 frames), Hurt
     drawHeroPose('hero_parry', { lean: 1, parry: true });
     drawHeroPose('hero_heal_0', { bob: 0, heal: true });
     drawHeroPose('hero_heal_1', { bob: 1, heal: true });
@@ -488,7 +513,6 @@ window.DP_SPRITES = {
   },
 
   _buildEnemies() {
-    // 4-frame walk + dedicated attack pose for each of the 5 enemy types
     const zPal = { s: '#2b4229', b: '#4a6b43', h: '#729965', r: '#59251b', R: '#8c3b2b', m: '#524b47', M: '#a37b63', e: '#e04848' };
     for (let f = 0; f < 4; f++) {
       const step = f === 0 ? '.....ss..ss.....' : f === 2 ? '....ss....ss....' : '.....ss.ss......';
@@ -527,7 +551,6 @@ window.DP_SPRITES = {
       this._drawGrid(px, g, zPal, 2, 11);
     });
 
-    // 2. Skeleton Archer (4 walk + atk)
     const aPal = { w: '#e8e4d5', g: '#a6a08d', d: '#5c5749', b: '#6e4226', B: '#a3653b', e: '#f0932b', s: '#dce6f2' };
     for (let f = 0; f < 4; f++) {
       const legs = f % 2 === 0 ? '.......w..w.....' : '......w....w....';
@@ -564,7 +587,6 @@ window.DP_SPRITES = {
       this._drawGrid(px, g, aPal, 4, 12);
     });
 
-    // 3. Tower Shield Knight (4 walk + atk)
     const kPal = { d: '#252936', b: '#495066', h: '#8590b0', g: '#c79518', G: '#f2cc52', r: '#9e1c24', R: '#d93d4a' };
     for (let f = 0; f < 4; f++) {
       this._makeCanvas(`enemy_knight_${f}`, 28, 28, 2, (px) => {
@@ -603,7 +625,6 @@ window.DP_SPRITES = {
       this._drawGrid(px, g, kPal, 4, 14);
     });
 
-    // 4. Winged Stone Gargoyle (4 flap frames + atk)
     const gPal = { d: '#2b2d38', b: '#4d5061', h: '#8388a3', e: '#d9384a' };
     for (let f = 0; f < 4; f++) {
       const wingUp = f === 0 || f === 1;
@@ -634,7 +655,6 @@ window.DP_SPRITES = {
       this._drawGrid(px, g, gPal, 6, 7);
     });
 
-    // 5. Executioner (4 walk + atk)
     const ePal = { d: '#1c1821', b: '#382c3e', h: '#634d6e', s: '#8f4f4f', S: '#c97b7b', m: '#575e70', M: '#a3adc4', W: '#e6ecf7', r: '#9e1b24' };
     for (let f = 0; f < 4; f++) {
       this._makeCanvas(`enemy_executioner_${f}`, 32, 32, 2, (px) => {
@@ -738,45 +758,44 @@ window.DP_SPRITES = {
   },
 
   _buildParallaxBGs() {
-    // Layer 1 (scrollFactor 0.15): Warm sunlit-dusty sandstone castle interior arches (like screenshot!)
+    // Layer 1 (scrollFactor 0.15): Warm sunlit High Peak Castle interior (matching screenshot!)
     this._makeCanvas('bg_layer1', 320, 180, 2, (px) => {
-      // Warm dusty slate-sandstone castle backdrop
-      px(0, 0, '#4b444f', 320, 180);
-      px(0, 0, '#5c545c', 320, 95);
-      px(0, 95, '#6b6061', 320, 85);
+      px(0, 0, '#6e656c', 320, 180);
+      px(0, 0, '#7d7375', 320, 90);
+      px(0, 90, '#8c7d78', 320, 90);
 
-      // Soft warm sunlight rays slanting down from high windows
-      for (let rx = 25; rx < 320; rx += 115) {
-        px(rx, 0, '#7a6f6b', 42, 180);
-        px(rx + 8, 0, '#8c7f75', 24, 180);
+      // Warm golden sunlight shafts
+      for (let rx = 20; rx < 320; rx += 110) {
+        px(rx, 0, '#9e8e80', 46, 180);
+        px(rx + 10, 0, '#b09e89', 24, 180);
       }
 
-      // Tall gothic cathedral alcoves & statues
+      // Tall gothic cathedral alcoves & subtle arched moldings
       for (let ax = 12; ax < 320; ax += 96) {
-        px(ax, 28, '#3b323d', 52, 132);
-        px(ax + 4, 34, '#4c414d', 44, 126);
-        px(ax + 8, 42, '#5e525c', 36, 118);
-        // Subtle knight statue silhouette inside alcove
-        px(ax + 20, 84, '#7d7074', 12, 54);
-        px(ax + 22, 74, '#8f8182', 8, 10);
-        px(ax + 16, 138, '#4a3d47', 20, 18);
+        px(ax, 26, '#574c54', 54, 136);
+        px(ax + 4, 32, '#695c63', 46, 130);
+        px(ax + 8, 40, '#7d6e70', 38, 122);
+        // Distant alcove knight silhouette
+        px(ax + 21, 82, '#998984', 12, 54);
+        px(ax + 23, 72, '#ab9b94', 8, 10);
+        px(ax + 17, 136, '#615259', 20, 18);
       }
     });
 
-    // Layer 2 (scrollFactor 0.40): Midground warm stone pilasters, framed castle paintings & arches
+    // Layer 2 (scrollFactor 0.40): Midground castle pilasters & framed royal portraits
     this._makeCanvas('bg_layer2', 240, 180, 2, (px) => {
       for (let cx = 14; cx < 240; cx += 120) {
-        px(cx, 0, '#362a33', 20, 180);
-        px(cx + 2, 0, '#4a3c45', 14, 180);
-        px(cx + 4, 0, '#615058', 4, 180);
-        px(cx - 4, 22, '#4a3c45', 28, 6);
-        px(cx - 4, 152, '#4a3c45', 28, 8);
+        px(cx, 0, '#473943', 20, 180);
+        px(cx + 2, 0, '#5e4e57', 14, 180);
+        px(cx + 4, 0, '#75646b', 4, 180);
+        px(cx - 4, 22, '#5e4e57', 28, 6);
+        px(cx - 4, 152, '#5e4e57', 28, 8);
       }
-      // Framed royal painting on castle wall
-      px(64, 78, '#4f3728', 36, 44);
-      px(67, 81, '#8c6943', 30, 38);
-      px(69, 83, '#54687a', 26, 34);
-      px(77, 90, '#c4a878', 10, 22);
+      // Framed royal castle painting
+      px(64, 78, '#5c412e', 38, 46);
+      px(67, 81, '#997449', 32, 40);
+      px(69, 83, '#5c7287', 28, 36);
+      px(78, 90, '#d1b584', 10, 22);
     });
   }
 };

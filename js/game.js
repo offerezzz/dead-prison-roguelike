@@ -1,5 +1,4 @@
-// DEAD PRISON — Core Phaser 3.80+ Side-Scroller Engine
-// Supports Normal & Hardcore modes, safe resize on mobile, and clean main-menu handoff
+// DEAD PRISON — Core Phaser 3.80+ 2D Multi-Tier Metroidvania Action-Platformer Engine
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -20,6 +19,7 @@ class GameScene extends Phaser.Scene {
     this.bossDefeated = false;
     this.hitstopTimer = 0;
     this.elapsedSec = (this.carryState && this.carryState.elapsedSec) || 0;
+    this.currentRoomId = null;
 
     this.input.addPointer(3);
     this.input.mouse.disableContextMenu();
@@ -38,7 +38,6 @@ class GameScene extends Phaser.Scene {
     this.bg1 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer1').setOrigin(0, 0).setScrollFactor(0).setDepth(0);
     this.bg2 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer2').setOrigin(0, 0).setScrollFactor(0).setDepth(1);
 
-    // Resize parallax layers cleanly if mobile address bar hides/rotates
     this.scale.on('resize', (gameSize) => {
       if (this.bg1 && this.bg2) {
         this.bg1.setSize(gameSize.width, gameSize.height);
@@ -49,24 +48,34 @@ class GameScene extends Phaser.Scene {
       }
     });
 
+    // Warm golden dust motes floating in castle halls
     this.dustEmitter = this.add.particles(0, 0, 'pixel_dot', {
       x: { min: 0, max: this.level.worldWidth },
       y: { min: 80, max: this.level.worldHeight - 80 },
       lifespan: 4800,
       speedY: { min: -10, max: 10 },
       speedX: { min: -8, max: 8 },
-      scale: { start: 0.7, end: 0.2 },
-      alpha: { start: 0.32, end: 0 },
+      scale: { start: 0.75, end: 0.2 },
+      alpha: { start: 0.35, end: 0 },
       tint: [0xf5d061, 0xe8dcc8],
-      frequency: 110,
-      quantity: 2
+      frequency: 90,
+      quantity: 3
     }).setDepth(3);
 
-    this.solidGroup = this.physics.add.staticGroup();
-    this.level.solids.forEach((s) => {
-      this.solidGroup.create(s.x, s.y, s.moss ? 'tile_stone_moss' : 'tile_stone').setDepth(4);
+    // Lightweight deep solid castle masonry fills (no physics overhead!)
+    const solidBg = this.add.graphics().setDepth(4);
+    solidBg.fillStyle(0x361c2c, 1);
+    this.level.solidFills.forEach((f) => {
+      solidBg.fillRect(f.x, f.y, f.w, f.h);
     });
 
+    // Physics-enabled edge masonry blocks
+    this.solidGroup = this.physics.add.staticGroup();
+    this.level.solidEdges.forEach((s) => {
+      this.solidGroup.create(s.x, s.y, s.topRim ? 'tile_stone_moss' : 'tile_stone').setDepth(4);
+    });
+
+    // Golden-oak one-way ledge platforms
     this.platformGroup = this.physics.add.staticGroup();
     this.level.platforms.forEach((p) => {
       const plat = this.platformGroup.create(p.x, p.y, 'tile_wood_plat').setDepth(4);
@@ -75,30 +84,43 @@ class GameScene extends Phaser.Scene {
       plat.body.checkCollision.right = false;
     });
 
+    // Castle Decor Props (banners, barrels, crates, alcove statues)
     this.bannerSprites = [];
     this.level.props.forEach((pr) => {
       if (pr.type === 'banner') {
         const b = this.add.image(pr.x, pr.y, 'prop_banner_0').setDepth(3);
         this.bannerSprites.push({ sp: b, phase: Math.random() * 5 });
+      } else if (pr.type === 'statue') {
+        this.add.image(pr.x, pr.y, 'prop_statue').setDepth(3);
       } else {
         this.add.image(pr.x, pr.y, `prop_${pr.type}`).setDepth(5);
       }
     });
 
+    // Floor & Wall Steel Spikes
     this.spikeGroup = this.physics.add.staticGroup();
     this.level.spikes.forEach((sp) => {
-      const spike = this.spikeGroup.create(sp.x, sp.y + 4, 'tile_spike').setDepth(5);
-      spike.body.setSize(26, 18);
-      spike.body.setOffset(3, 14);
+      if (sp.orient === 'wall_left' || sp.orient === 'wall_right') {
+        const key = sp.orient === 'wall_left' ? 'tile_spike_left' : 'tile_spike_right';
+        const spike = this.spikeGroup.create(sp.x, sp.y, key).setDepth(5);
+        spike.body.setSize(14, 28);
+      } else {
+        const spike = this.spikeGroup.create(sp.x, sp.y + 4, 'tile_spike').setDepth(5);
+        spike.body.setSize(26, 18);
+        spike.body.setOffset(3, 14);
+      }
     });
 
+    // Warm Wax Candles & Blue-Teal Braziers
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
-      const glow = this.add.circle(t.x, t.y - 4, 38, 0xf59f00, 0.16).setDepth(2);
-      const sp = this.add.image(t.x, t.y, 'torch_0').setDepth(5);
-      this.torchSprites.push({ sp, glow, phase: Math.random() * 10 });
+      const isBlue = !!t.blue;
+      const glow = this.add.circle(t.x, t.y - 4, isBlue ? 52 : 38, isBlue ? 0x3bc9db : 0xf59f00, isBlue ? 0.18 : 0.16).setDepth(2);
+      const sp = this.add.image(t.x, t.y, isBlue ? 'torch_blue_0' : 'torch_0').setDepth(5);
+      this.torchSprites.push({ sp, glow, isBlue, phase: Math.random() * 10 });
     });
 
+    // Interactive Props
     this.interactables = [];
     this.level.chests.forEach((c) => {
       const sp = this.add.image(c.x, c.y, 'chest_closed').setDepth(6);
@@ -111,7 +133,7 @@ class GameScene extends Phaser.Scene {
     const altarSp = this.add.image(this.level.altar.x, this.level.altar.y, 'altar').setDepth(6);
     this.interactables.push({ type: 'altar', x: this.level.altar.x, y: this.level.altar.y, sprite: altarSp, used: false });
 
-    this.bossGate = this.physics.add.staticImage(this.level.bossGateX, 17.5 * 32, 'boss_gate').setDepth(9);
+    this.bossGate = this.physics.add.staticImage(this.level.bossGateX, this.level.bossGateY, 'boss_gate').setDepth(9);
     this.bossGate.setVisible(false);
     this.bossGate.body.enable = false;
 
@@ -192,7 +214,8 @@ class GameScene extends Phaser.Scene {
       rollAlt: Phaser.Input.Keyboard.KeyCodes.K,
       offhand: Phaser.Input.Keyboard.KeyCodes.L,
       offhandAlt: Phaser.Input.Keyboard.KeyCodes.X,
-      skill: Phaser.Input.Keyboard.KeyCodes.Q,
+      skill1: Phaser.Input.Keyboard.KeyCodes.Q,
+      skill2: Phaser.Input.Keyboard.KeyCodes.R,
       flask: Phaser.Input.Keyboard.KeyCodes.H,
       interact: Phaser.Input.Keyboard.KeyCodes.E,
       pause: Phaser.Input.Keyboard.KeyCodes.ESC,
@@ -231,7 +254,6 @@ class GameScene extends Phaser.Scene {
       parries: c ? c.parries : 0,
       melee: c ? c.melee : window.DP_DATA.MELEE_WEAPONS.rusty_sword,
       offhand: c ? c.offhand : window.DP_DATA.OFFHAND_WEAPONS.iron_shield,
-      skill: c ? c.skill : window.DP_DATA.SKILLS.fire_grenade,
       mutations: c ? [...c.mutations] : [],
       bowAmmo: 8
     };
@@ -256,7 +278,8 @@ class GameScene extends Phaser.Scene {
 
     this.parryTimer = 0;
     this.parryCooldown = 0;
-    this.skillCooldown = 0;
+    this.skill1Cooldown = 0;
+    this.skill2Cooldown = 0;
     this.flaskDrinkTimer = 0;
     this.berserkTimer = 0;
 
@@ -298,14 +321,18 @@ class GameScene extends Phaser.Scene {
       window.DP_AUDIO.toggleMute();
     }
 
+    // 2D Parallax (horizontal + subtle vertical depth)
     const camX = this.cameras.main.scrollX;
+    const camY = this.cameras.main.scrollY;
     this.bg1.tilePositionX = camX * 0.15;
+    this.bg1.tilePositionY = camY * 0.08;
     this.bg2.tilePositionX = camX * 0.40;
+    this.bg2.tilePositionY = camY * 0.22;
 
     this.torchSprites.forEach((t) => {
       const f = Math.floor((time * 0.009 + t.phase) % 3);
-      t.sp.setTexture(`torch_${f}`);
-      t.glow.setAlpha(0.13 + Math.sin(time * 0.014 + t.phase) * 0.04);
+      t.sp.setTexture(t.isBlue ? `torch_blue_${f}` : `torch_${f}`);
+      t.glow.setAlpha((t.isBlue ? 0.16 : 0.13) + Math.sin(time * 0.014 + t.phase) * 0.04);
     });
     this.bannerSprites.forEach((b) => {
       const f = Math.floor((time * 0.002 + b.phase) % 2);
@@ -315,6 +342,7 @@ class GameScene extends Phaser.Scene {
       this.portalSprite.setTexture(`portal_${Math.floor((time * 0.005) % 2)}`);
     }
 
+    // Timers
     if (this.dropThroughTimer > 0) this.dropThroughTimer -= dtMs;
     if (this.rollCooldown > 0) this.rollCooldown -= dtMs;
     if (this.invulnTimer > 0) this.invulnTimer -= dtMs;
@@ -332,7 +360,8 @@ class GameScene extends Phaser.Scene {
       if (this.parryTimer <= 0) this.parryFx.setVisible(false);
     }
     if (this.parryCooldown > 0) this.parryCooldown -= dtMs;
-    if (this.skillCooldown > 0) this.skillCooldown -= dtMs;
+    if (this.skill1Cooldown > 0) this.skill1Cooldown -= dtMs;
+    if (this.skill2Cooldown > 0) this.skill2Cooldown -= dtMs;
     if (this.berserkTimer > 0) this.berserkTimer -= dtMs;
 
     if (this.pState.rallyHp > this.pState.hp) {
@@ -359,13 +388,17 @@ class GameScene extends Phaser.Scene {
     this._handlePlayerActions();
     this._updateHeroAnimation(dtMs);
     this._updateScarf();
+    this._updateRoomDiscovery();
 
     for (let i = this.enemyEntities.length - 1; i >= 0; i--) {
       const e = this.enemyEntities[i];
       if (e.alive) e.update(dt, this.player);
     }
 
-    if (!this.bossFightActive && !this.bossDefeated && this.player.x >= this.level.bossArenaStartX) {
+    // Lower-East Boss Arena Trigger
+    if (!this.bossFightActive && !this.bossDefeated
+      && this.player.x >= this.level.bossArenaStartX
+      && this.player.y >= this.level.bossArenaMinY) {
       this._startBossFight();
     }
 
@@ -373,6 +406,22 @@ class GameScene extends Phaser.Scene {
     this._syncHUD();
     window.DP_UI.drawMinimap(this.level, this.player.x, this.player.y);
     window.DP_UI.consumeInputFlags();
+  }
+
+  _updateRoomDiscovery() {
+    const T = window.DP_LEVEL_GEN.TILE;
+    const tx = this.player.x / T;
+    const ty = this.player.y / T;
+    for (const r of this.level.rooms) {
+      if (tx >= r.x && tx <= r.x + r.w && ty >= r.y && ty <= r.y + r.h) {
+        if (!r.visited) {
+          r.visited = true;
+          this.spawnFloatingText(this.player.x, this.player.y - 54, r.name, '#f5d061');
+        }
+        this.currentRoomId = r.id;
+        break;
+      }
+    }
   }
 
   _handlePlayerMovement(dtMs) {
@@ -447,8 +496,11 @@ class GameScene extends Phaser.Scene {
     if (window.DP_UI.input.offhandJustPressed || Phaser.Input.Keyboard.JustDown(this.keys.offhand) || Phaser.Input.Keyboard.JustDown(this.keys.offhandAlt)) {
       this._tryOffhand();
     }
-    if (window.DP_UI.input.skillJustPressed || Phaser.Input.Keyboard.JustDown(this.keys.skill)) {
-      this._trySkill();
+    if (window.DP_UI.input.skill1JustPressed || Phaser.Input.Keyboard.JustDown(this.keys.skill1)) {
+      this._trySkillGrenade();
+    }
+    if (window.DP_UI.input.skill2JustPressed || Phaser.Input.Keyboard.JustDown(this.keys.skill2)) {
+      this._trySkillTrap();
     }
     if (window.DP_UI.input.flaskJustPressed || Phaser.Input.Keyboard.JustDown(this.keys.flask)) {
       this._tryFlask();
@@ -510,6 +562,9 @@ class GameScene extends Phaser.Scene {
       const landed = enemy.takeDamage(dmg, isCrit, this.facing > 0, false, w.shieldBreak);
       if (landed) {
         window.DP_AUDIO.playSFX(isCrit ? 'crit' : 'hit');
+        // Crisp Dead Cells combat impact ring!
+        this._spawnImpactRing(enemy.sprite.x, enemy.sprite.y, isCrit || this.comboStep === 3 ? 0x69db7c : 0xf5d061);
+
         if (this.pState.rallyHp > this.pState.hp) {
           const recover = Math.min(this.pState.rallyHp - this.pState.hp, Math.max(4, Math.round(dmg * 0.35)));
           this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + recover);
@@ -558,29 +613,34 @@ class GameScene extends Phaser.Scene {
     this.pState.bowAmmo = Math.min(max, this.pState.bowAmmo + count);
   }
 
-  _trySkill() {
-    if (this.skillCooldown > 0) return;
-    const sk = this.pState.skill;
-    this.skillCooldown = sk.cooldownMs;
+  _trySkillGrenade() {
+    if (this.skill1Cooldown > 0) return;
+    const sk = window.DP_DATA.SKILLS.fire_grenade;
+    this.skill1Cooldown = sk.cooldownMs;
 
-    if (sk.id === 'fire_grenade') {
-      const g = this.physics.add.sprite(this.player.x + this.facing * 14, this.player.y - 8, 'grenade').setDepth(14);
-      g.setVelocity(this.facing * 290, -280);
-      g.setBounce(0.45);
-      this.physics.add.collider(g, this.solidGroup);
-      this.physics.add.collider(g, this.platformGroup);
-      this.time.delayedCall(750, () => {
-        if (!g.active) return;
-        this._explodeGrenade(g.x, g.y, sk.radius, sk.damage);
-        g.destroy();
-      });
-    } else if (sk.id === 'bear_trap') {
-      const t = this.trapsGroup.create(this.player.x + this.facing * 24, this.player.y + 6, 'trap_open').setDepth(10);
-      t.setVelocityX(this.facing * 75);
-      t.setDragX(300);
-      t.rootMs = sk.rootMs;
-      t.dmg = sk.damage;
-    }
+    const g = this.physics.add.sprite(this.player.x + this.facing * 14, this.player.y - 8, 'grenade').setDepth(14);
+    g.setVelocity(this.facing * 290, -280);
+    g.setBounce(0.45);
+    this.physics.add.collider(g, this.solidGroup);
+    this.physics.add.collider(g, this.platformGroup);
+    this.time.delayedCall(750, () => {
+      if (!g.active) return;
+      this._explodeGrenade(g.x, g.y, sk.radius, sk.damage);
+      g.destroy();
+    });
+  }
+
+  _trySkillTrap() {
+    if (this.skill2Cooldown > 0) return;
+    const sk = window.DP_DATA.SKILLS.bear_trap;
+    this.skill2Cooldown = sk.cooldownMs;
+
+    const t = this.trapsGroup.create(this.player.x + this.facing * 24, this.player.y + 6, 'trap_open').setDepth(10);
+    t.setVelocityX(this.facing * 75);
+    t.setDragX(300);
+    t.rootMs = sk.rootMs;
+    t.dmg = sk.damage;
+    window.DP_AUDIO.playSFX('pickup');
   }
 
   _explodeGrenade(x, y, radius, dmg) {
@@ -657,6 +717,7 @@ class GameScene extends Phaser.Scene {
 
     window.DP_AUDIO.playSFX('parry');
     this.cameras.main.flash(110, 255, 245, 210);
+    this._spawnImpactRing(this.player.x, this.player.y, 0x69db7c);
     this._triggerHitstop(P.HITSTOP_PARRY_MS);
 
     this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + P.PARRY_HEAL);
@@ -715,7 +776,7 @@ class GameScene extends Phaser.Scene {
 
     window.DP_AUDIO.playSFX('hurt');
     this.cameras.main.shake(120, 0.008);
-    this.spawnBlood(this.player.x, this.player.y, 12);
+    this.spawnBlood(this.player.x, this.player.y, 14);
     this.spawnFloatingText(this.player.x, this.player.y - 30, `-${finalDmg}`, '#e3495b');
 
     const knockDir = this.player.x >= sourceX ? 1 : -1;
@@ -797,9 +858,7 @@ class GameScene extends Phaser.Scene {
       { slot: 'melee', item: window.DP_DATA.MELEE_WEAPONS.twin_daggers },
       { slot: 'melee', item: window.DP_DATA.MELEE_WEAPONS.heavy_broadsword },
       { slot: 'offhand', item: window.DP_DATA.OFFHAND_WEAPONS.spiked_shield },
-      { slot: 'offhand', item: window.DP_DATA.OFFHAND_WEAPONS.hunting_bow },
-      { slot: 'skill', item: window.DP_DATA.SKILLS.bear_trap },
-      { slot: 'skill', item: window.DP_DATA.SKILLS.fire_grenade }
+      { slot: 'offhand', item: window.DP_DATA.OFFHAND_WEAPONS.hunting_bow }
     ];
     const pick = Phaser.Utils.Array.GetRandom(pool);
     const badge = this.add.text(x, y - 10, pick.item.icon, { fontSize: '20px' }).setOrigin(0.5).setDepth(11);
@@ -945,6 +1004,17 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  _spawnImpactRing(x, y, color = 0x69db7c) {
+    const ring = this.add.circle(x, y, 16, 0x000000, 0).setStrokeStyle(3, color, 0.9).setDepth(22);
+    this.tweens.add({
+      targets: ring,
+      scale: 2.6,
+      alpha: 0,
+      duration: 210,
+      onComplete: () => ring.destroy()
+    });
+  }
+
   _spawnAfterimage() {
     const ghost = this.add.image(this.player.x, this.player.y, this.player.texture.key)
       .setFlipX(this.player.flipX)
@@ -999,24 +1069,24 @@ class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: f, alpha: 0, scale: 0.2, duration: 280, onComplete: () => f.destroy() });
   }
 
-  spawnBlood(x, y, count = 10) {
+  spawnBlood(x, y, count = 14) {
     const p = this.add.particles(x, y, 'pixel_dot', {
-      speed: { min: 55, max: 220 },
-      angle: { min: 185, max: 355 },
+      speed: { min: 65, max: 240 },
+      angle: { min: 175, max: 365 },
       gravityY: 540,
-      scale: { start: 1.35, end: 0.4 },
-      tint: [0x9e151f, 0xd62828, 0x6b0b12],
-      lifespan: 460,
+      scale: { start: 1.5, end: 0.4 },
+      tint: [0x9e151f, 0xd62828, 0x6b0b12, 0xb8141f],
+      lifespan: 480,
       emitting: false
     }).setDepth(18);
     p.explode(count);
-    this.time.delayedCall(500, () => p.destroy());
+    this.time.delayedCall(520, () => p.destroy());
   }
 
   spawnFloatingText(x, y, msg, color = '#f8f5ef') {
     const txt = this.add.text(x, y, msg, {
       fontFamily: 'Segoe UI, sans-serif',
-      fontSize: '14px',
+      fontSize: '15px',
       fontStyle: 'bold',
       color,
       stroke: '#140b12',
@@ -1026,7 +1096,7 @@ class GameScene extends Phaser.Scene {
       targets: txt,
       y: y - 30,
       alpha: 0,
-      duration: 720,
+      duration: 740,
       onComplete: () => txt.destroy()
     });
   }
@@ -1052,11 +1122,11 @@ class GameScene extends Phaser.Scene {
       elapsedSec: this.elapsedSec,
       melee: this.pState.melee,
       offhand: this.pState.offhand,
-      skill: this.pState.skill,
       bowAmmo: this.pState.bowAmmo,
       mutations: this.pState.mutations,
       rollCdRatio: this.rollCooldown / rollMax,
-      skillCdRatio: this.skillCooldown / this.pState.skill.cooldownMs
+      skill1CdRatio: this.skill1Cooldown / window.DP_DATA.SKILLS.fire_grenade.cooldownMs,
+      skill2CdRatio: this.skill2Cooldown / window.DP_DATA.SKILLS.bear_trap.cooldownMs
     });
   }
 }
@@ -1067,7 +1137,7 @@ window.addEventListener('load', () => {
     parent: 'game-container',
     width: window.innerWidth,
     height: window.innerHeight,
-    backgroundColor: '#1c121b',
+    backgroundColor: '#241320',
     pixelArt: true,
     scale: {
       mode: Phaser.Scale.RESIZE,

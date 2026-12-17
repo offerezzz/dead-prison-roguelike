@@ -1,4 +1,4 @@
-// DEAD PRISON — Dead Cells Main Menu Renderer, Safe HUD Controller & Mobile Touch Controls
+// DEAD PRISON — Dead Cells Main Menu, 2D Metroidvania Fog-of-War Minimap & 2x2+3 HUD
 
 window.DP_UI = {
   input: {
@@ -10,18 +10,15 @@ window.DP_UI = {
     offhandJustPressed: false,
     interactJustPressed: false,
     flaskJustPressed: false,
-    skillJustPressed: false
+    skill1JustPressed: false,
+    skill2JustPressed: false
   },
 
   _menuAnimId: null,
   _lastOffhandId: null,
-  _lastMeleeId: null,
-  _lastSkillId: null,
 
   init(onStart, onResume, onRestart, onSelectMutation, onReturnToMenu) {
     this._onSelectMutation = onSelectMutation;
-
-    // Start animated sunset castle silhouette on Main Menu canvas
     this._startMenuBackdrop();
 
     const startRun = (hardcore) => {
@@ -30,30 +27,21 @@ window.DP_UI = {
       onStart(hardcore);
     };
 
-    const btnNormal = document.getElementById('menu-play-normal');
-    const btnHard = document.getElementById('menu-play-hard');
-    const btnCtrl = document.getElementById('menu-controls-btn');
-    const btnSound = document.getElementById('menu-sound-btn');
-
-    if (btnNormal) btnNormal.addEventListener('click', () => startRun(false));
-    if (btnHard) btnHard.addEventListener('click', () => startRun(true));
-    if (btnCtrl) {
-      btnCtrl.addEventListener('click', () => {
-        const panel = document.getElementById('menu-controls-panel');
-        if (panel) panel.classList.toggle('hidden');
-      });
-    }
-    if (btnSound) {
-      btnSound.addEventListener('click', () => {
-        const muted = window.DP_AUDIO.toggleMute();
-        btnSound.textContent = muted ? 'Звук: ВЫКЛ' : 'Звук: ВКЛ';
-      });
-    }
-
     const bindClick = (id, fn) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', fn);
     };
+
+    bindClick('menu-play-normal', () => startRun(false));
+    bindClick('menu-play-hard', () => startRun(true));
+    bindClick('menu-controls-btn', () => {
+      const panel = document.getElementById('menu-controls-panel');
+      if (panel) panel.classList.toggle('hidden');
+    });
+    bindClick('menu-sound-btn', () => {
+      const muted = window.DP_AUDIO.toggleMute();
+      this._setText('menu-sound-btn', muted ? 'Звук: ВЫКЛ' : 'Звук: ВКЛ');
+    });
 
     bindClick('btn-pause', () => this.togglePauseModal(true));
     bindClick('btn-resume', () => {
@@ -82,7 +70,7 @@ window.DP_UI = {
     });
     bindClick('btn-mute', () => {
       const muted = window.DP_AUDIO.toggleMute();
-      if (btnSound) btnSound.textContent = muted ? 'Звук: ВЫКЛ' : 'Звук: ВКЛ';
+      this._setText('menu-sound-btn', muted ? 'Звук: ВЫКЛ' : 'Звук: ВКЛ');
     });
 
     this._initVirtualStick();
@@ -102,7 +90,6 @@ window.DP_UI = {
     }
   },
 
-  // Procedural sunset island citadel silhouette (inspired by Dead Cells title screen)
   _startMenuBackdrop() {
     const canvas = document.getElementById('menu-bg-canvas');
     if (!canvas) return;
@@ -118,8 +105,6 @@ window.DP_UI = {
     let t = 0;
     const render = () => {
       t += 0.015;
-
-      // Warm golden-amber sunset sky gradient
       const sky = ctx.createLinearGradient(0, 0, W, H * 0.85);
       sky.addColorStop(0, '#783044');
       sky.addColorStop(0.35, '#d47c46');
@@ -128,7 +113,6 @@ window.DP_UI = {
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
-      // Billowing warm golden clouds behind citadel
       const clouds = [
         [170, 26, 42], [202, 42, 34], [242, 74, 38],
         [268, 108, 32], [136, 48, 28], [295, 138, 36]
@@ -140,7 +124,6 @@ window.DP_UI = {
         ctx.fill();
       });
 
-      // Horizon sea & golden reflection
       const seaY = 148;
       const sea = ctx.createLinearGradient(0, seaY, 0, H);
       sea.addColorStop(0, '#f2b85c');
@@ -149,7 +132,6 @@ window.DP_UI = {
       ctx.fillStyle = sea;
       ctx.fillRect(0, seaY, W, H - seaY);
 
-      // Shimmering water ripples
       ctx.fillStyle = 'rgba(255, 238, 180, 0.45)';
       for (let i = 0; i < 16; i++) {
         const wy = seaY + 2 + i * 2;
@@ -157,9 +139,7 @@ window.DP_UI = {
         ctx.fillRect(160 - ww / 2 + Math.cos(t + i) * 4, wy, ww, 1);
       }
 
-      // Towering Dead Prison island citadel silhouette
       ctx.fillStyle = '#4e273d';
-      // Main rock arch island
       ctx.beginPath();
       ctx.moveTo(74, seaY);
       ctx.lineTo(106, 114);
@@ -170,12 +150,10 @@ window.DP_UI = {
       ctx.lineTo(258, 118);
       ctx.lineTo(266, seaY);
       ctx.lineTo(148, seaY);
-      // Natural stone arch cutout over water
       ctx.arc(132, seaY, 16, 0, Math.PI, true);
       ctx.closePath();
       ctx.fill();
 
-      // Castle spires & battlements
       ctx.fillStyle = '#5e324a';
       ctx.fillRect(156, 22, 16, 56);
       ctx.fillRect(160, 14, 8, 12);
@@ -183,7 +161,6 @@ window.DP_UI = {
       ctx.fillRect(142, 42, 12, 44);
       ctx.fillRect(192, 48, 10, 38);
 
-      // Left watchtower with warm lit windows
       ctx.fillStyle = '#452035';
       ctx.fillRect(114, 78, 18, 42);
       ctx.beginPath();
@@ -192,13 +169,11 @@ window.DP_UI = {
       ctx.lineTo(134, 78);
       ctx.fill();
 
-      // Warm lit tiny castle windows
       ctx.fillStyle = '#ffd466';
       [[120, 86], [126, 86], [123, 96], [162, 34], [166, 44], [178, 52], [186, 78], [198, 92], [150, 72]].forEach(([wx, wy]) => {
         ctx.fillRect(wx, wy, 2, 3);
       });
 
-      // Small dark sailboat drifting gently on the water
       const bx = 166 + Math.sin(t * 0.7) * 4;
       const by = seaY - 1;
       ctx.fillStyle = '#240f1c';
@@ -217,7 +192,6 @@ window.DP_UI = {
       ctx.closePath();
       ctx.fill();
 
-      // Foreground grass silhouette along bottom-left
       ctx.fillStyle = '#1d0d16';
       ctx.fillRect(0, H - 10, 170, 10);
       for (let gx = 0; gx < 170; gx += 4) {
@@ -235,7 +209,7 @@ window.DP_UI = {
     const knob = document.getElementById('stick-knob');
     if (!zone || !knob) return;
     let activePointerId = null;
-    const maxR = 34;
+    const maxR = 32;
 
     const updateStick = (clientX, clientY) => {
       const rect = zone.getBoundingClientRect();
@@ -304,7 +278,8 @@ window.DP_UI = {
     bindBtn('btn-offhand', 'offhandJustPressed');
     bindBtn('btn-interact', 'interactJustPressed');
     bindBtn('btn-flask', 'flaskJustPressed');
-    bindBtn('btn-skill', 'skillJustPressed');
+    bindBtn('btn-skill1', 'skill1JustPressed');
+    bindBtn('btn-skill2', 'skill2JustPressed');
   },
 
   consumeInputFlags() {
@@ -314,7 +289,8 @@ window.DP_UI = {
     this.input.offhandJustPressed = false;
     this.input.interactJustPressed = false;
     this.input.flaskJustPressed = false;
-    this.input.skillJustPressed = false;
+    this.input.skill1JustPressed = false;
+    this.input.skill2JustPressed = false;
   },
 
   _setText(id, val) {
@@ -338,12 +314,12 @@ window.DP_UI = {
     this._setText('gold-count', `${state.gold}`);
     this._setText('flask-count', `${state.flasks}`);
 
+    // Classic Dead Cells "0m 24s" timer format
     const secTotal = Math.floor(state.elapsedSec || 0);
-    const mm = String(Math.floor(secTotal / 60)).padStart(2, '0');
+    const mm = Math.floor(secTotal / 60);
     const ss = String(secTotal % 60).padStart(2, '0');
-    this._setText('run-timer', `${mm}:${ss}`);
+    this._setText('run-timer', `${mm}m ${ss}s`);
 
-    // Update offhand ammo badge & icon when weapon changes
     this._setText('offhand-sub', state.offhand.type === 'bow' ? `${state.bowAmmo}` : '');
     if (this._lastOffhandId !== state.offhand.id) {
       this._lastOffhandId = state.offhand.id;
@@ -356,9 +332,11 @@ window.DP_UI = {
     }
 
     const cdRoll = document.getElementById('cd-roll');
-    const cdSkill = document.getElementById('cd-skill');
+    const cdS1 = document.getElementById('cd-skill1');
+    const cdS2 = document.getElementById('cd-skill2');
     if (cdRoll) cdRoll.style.transform = `scaleY(${Math.max(0, Math.min(1, state.rollCdRatio))})`;
-    if (cdSkill) cdSkill.style.transform = `scaleY(${Math.max(0, Math.min(1, state.skillCdRatio))})`;
+    if (cdS1) cdS1.style.transform = `scaleY(${Math.max(0, Math.min(1, state.skill1CdRatio))})`;
+    if (cdS2) cdS2.style.transform = `scaleY(${Math.max(0, Math.min(1, state.skill2CdRatio))})`;
 
     const mutBar = document.getElementById('mutations-bar');
     if (mutBar && mutBar.childElementCount !== state.mutations.length) {
@@ -398,30 +376,51 @@ window.DP_UI = {
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`;
   },
 
+  // True 2D Multi-Tier Metroidvania Minimap with Fog-of-War Discovery (like screenshot!)
   drawMinimap(level, playerX, playerY) {
     const canvas = document.getElementById('minimap-canvas');
     if (!canvas || !level) return;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const sx = canvas.width / level.worldWidth;
-    const sy = canvas.height / level.worldHeight;
+    const pad = 4;
+    const sx = (canvas.width - pad * 2) / level.worldWidth;
+    const sy = (canvas.height - pad * 2) / level.worldHeight;
     const T = window.DP_LEVEL_GEN.TILE;
 
     level.rooms.forEach((r) => {
-      const rx = Math.floor(r.x * T * sx);
-      const ry = Math.floor(r.y * T * sy);
-      const rw = Math.max(3, Math.floor(r.w * T * sx));
-      const rh = Math.max(3, Math.floor(r.h * T * sy));
-      ctx.fillStyle = r.id === 'boss' ? '#5c1f2b' : (r.id === 'treasure' ? '#6e5822' : '#262b54');
+      const rx = Math.floor(pad + r.x * T * sx);
+      const ry = Math.floor(pad + r.y * T * sy);
+      const rw = Math.max(4, Math.floor(r.w * T * sx));
+      const rh = Math.max(4, Math.floor(r.h * T * sy));
+
+      if (!r.visited) {
+        // Subtle dark silhouette for unvisited rooms (classic Metroidvania hint)
+        ctx.fillStyle = r.type === 'boss' ? 'rgba(130, 35, 50, 0.28)' : 'rgba(55, 55, 95, 0.22)';
+        ctx.fillRect(rx, ry, rw, rh);
+        return;
+      }
+
+      // Explored room: crisp Dead Cells blue-outlined corridor blocks!
+      ctx.fillStyle = r.type === 'boss' ? '#5e1d2b'
+        : r.type === 'treasure' ? '#634f1e'
+        : r.type === 'shop' ? '#492a66'
+        : '#242b66';
       ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeStyle = r.id === 'boss' ? '#c94b5b' : (r.id === 'treasure' ? '#d9a441' : '#6f7be8');
+
+      ctx.strokeStyle = r.type === 'boss' ? '#e04f5f'
+        : r.type === 'treasure' ? '#f2ca52'
+        : r.type === 'shop' ? '#b982e8'
+        : '#7c8cff';
       ctx.lineWidth = 1;
       ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
     });
 
-    ctx.fillStyle = '#f5e6c4';
-    ctx.fillRect(Math.floor(playerX * sx) - 1, Math.floor(playerY * sy) - 1, 3, 3);
+    // Player bright warm marker
+    const px = Math.floor(pad + playerX * sx);
+    const py = Math.floor(pad + playerY * sy);
+    ctx.fillStyle = '#fff5cc';
+    ctx.fillRect(px - 1, py - 1, 3, 3);
   },
 
   togglePauseModal(show) {
