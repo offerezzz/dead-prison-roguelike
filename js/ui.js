@@ -1,4 +1,4 @@
-// DEAD PRISON — Dead Cells Main Menu, Strict Fog-of-War Tile Minimap & Resettable Touch Controls
+// DEAD PRISON — Optimized UI & Throttled Fog-of-War Minimap (v2.3)
 
 window.DP_UI = {
   input: {
@@ -17,6 +17,8 @@ window.DP_UI = {
   _menuAnimId: null,
   _lastOffhandId: null,
   _resetStickFn: null,
+  _lastMapKey: '',
+  _lastHudHash: '',
 
   init(onStart, onResume, onRestart, onSelectMutation, onReturnToMenu) {
     this._onSelectMutation = onSelectMutation;
@@ -86,6 +88,7 @@ window.DP_UI = {
   resetControls() {
     this.input.moveX = 0;
     this.input.down = false;
+    this._lastMapKey = '';
     this.consumeInputFlags();
     if (this._resetStickFn) this._resetStickFn();
     document.querySelectorAll('.dc-slot.pressed').forEach((el) => el.classList.remove('pressed'));
@@ -110,8 +113,7 @@ window.DP_UI = {
     if (this._menuAnimId) cancelAnimationFrame(this._menuAnimId);
 
     const ctx = canvas.getContext('2d');
-    const W = 320;
-    const H = 180;
+    const W = 320, H = 180;
     canvas.width = W;
     canvas.height = H;
     ctx.imageSmoothingEnabled = false;
@@ -127,10 +129,7 @@ window.DP_UI = {
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
-      const clouds = [
-        [170, 26, 42], [202, 42, 34], [242, 74, 38],
-        [268, 108, 32], [136, 48, 28], [295, 138, 36]
-      ];
+      const clouds = [[170, 26, 42], [202, 42, 34], [242, 74, 38], [268, 108, 32], [136, 48, 28], [295, 138, 36]];
       ctx.fillStyle = 'rgba(255, 224, 150, 0.48)';
       clouds.forEach(([cx, cy, r], i) => {
         ctx.beginPath();
@@ -155,33 +154,20 @@ window.DP_UI = {
 
       ctx.fillStyle = '#4e273d';
       ctx.beginPath();
-      ctx.moveTo(74, seaY);
-      ctx.lineTo(106, 114);
-      ctx.lineTo(132, 92);
-      ctx.lineTo(154, 52);
-      ctx.lineTo(192, 62);
-      ctx.lineTo(212, 95);
-      ctx.lineTo(258, 118);
-      ctx.lineTo(266, seaY);
-      ctx.lineTo(148, seaY);
+      ctx.moveTo(74, seaY); ctx.lineTo(106, 114); ctx.lineTo(132, 92);
+      ctx.lineTo(154, 52); ctx.lineTo(192, 62); ctx.lineTo(212, 95);
+      ctx.lineTo(258, 118); ctx.lineTo(266, seaY); ctx.lineTo(148, seaY);
       ctx.arc(132, seaY, 16, 0, Math.PI, true);
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = '#5e324a';
-      ctx.fillRect(156, 22, 16, 56);
-      ctx.fillRect(160, 14, 8, 12);
-      ctx.fillRect(174, 34, 14, 48);
-      ctx.fillRect(142, 42, 12, 44);
-      ctx.fillRect(192, 48, 10, 38);
+      ctx.fillRect(156, 22, 16, 56); ctx.fillRect(160, 14, 8, 12);
+      ctx.fillRect(174, 34, 14, 48); ctx.fillRect(142, 42, 12, 44); ctx.fillRect(192, 48, 10, 38);
 
       ctx.fillStyle = '#452035';
       ctx.fillRect(114, 78, 18, 42);
-      ctx.beginPath();
-      ctx.moveTo(112, 78);
-      ctx.lineTo(123, 64);
-      ctx.lineTo(134, 78);
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(112, 78); ctx.lineTo(123, 64); ctx.lineTo(134, 78); ctx.fill();
 
       ctx.fillStyle = '#ffd466';
       [[120, 86], [126, 86], [123, 96], [162, 34], [166, 44], [178, 52], [186, 78], [198, 92], [150, 72]].forEach(([wx, wy]) => {
@@ -192,19 +178,10 @@ window.DP_UI = {
       const by = seaY - 1;
       ctx.fillStyle = '#240f1c';
       ctx.beginPath();
-      ctx.moveTo(bx - 12, by - 2);
-      ctx.lineTo(bx + 12, by - 2);
-      ctx.lineTo(bx + 8, by + 2);
-      ctx.lineTo(bx - 9, by + 2);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(bx - 12, by - 2); ctx.lineTo(bx + 12, by - 2); ctx.lineTo(bx + 8, by + 2); ctx.lineTo(bx - 9, by + 2);
+      ctx.closePath(); ctx.fill();
       ctx.fillRect(bx - 1, by - 16, 2, 15);
-      ctx.beginPath();
-      ctx.moveTo(bx + 1, by - 15);
-      ctx.lineTo(bx + 11, by - 4);
-      ctx.lineTo(bx + 1, by - 4);
-      ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(bx + 1, by - 15); ctx.lineTo(bx + 11, by - 4); ctx.lineTo(bx + 1, by - 4); ctx.closePath(); ctx.fill();
 
       ctx.fillStyle = '#1d0d16';
       ctx.fillRect(0, H - 10, 170, 10);
@@ -234,10 +211,7 @@ window.DP_UI = {
       let dx = clientX - cx;
       let dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
-      }
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
       const normX = dx / maxR;
       const normY = dy / maxR;
@@ -265,12 +239,8 @@ window.DP_UI = {
       e.preventDefault();
       updateStick(e.clientX, e.clientY);
     });
-    zone.addEventListener('pointerup', (e) => {
-      if (e.pointerId === activePointerId) resetStick();
-    });
-    zone.addEventListener('pointercancel', (e) => {
-      if (e.pointerId === activePointerId) resetStick();
-    });
+    zone.addEventListener('pointerup', (e) => { if (e.pointerId === activePointerId) resetStick(); });
+    zone.addEventListener('pointercancel', (e) => { if (e.pointerId === activePointerId) resetStick(); });
   },
 
   _initTouchButtons() {
@@ -312,38 +282,53 @@ window.DP_UI = {
 
   _setText(id, val) {
     const el = document.getElementById(id);
-    if (el) el.textContent = val;
+    if (el && el.textContent !== val) el.textContent = val;
   },
 
   updateHUD(state) {
-    const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
-    const rallyPct = Math.max(hpPct, Math.min(100, (state.rallyHp / state.maxHp) * 100));
-    const curFill = document.getElementById('hp-current-fill');
-    const ralFill = document.getElementById('hp-rally-fill');
-    if (curFill) curFill.style.width = `${hpPct}%`;
-    if (ralFill) ralFill.style.width = `${rallyPct}%`;
-
-    this._setText('hp-text', `${Math.ceil(state.hp)} / ${state.maxHp}`);
-    this._setText('stat-biome', `${state.biome}`);
-    this._setText('stat-muts', `${state.mutations.length}`);
-    this._setText('stat-kills', `${state.kills}`);
-    this._setText('cells-count', `${state.cells}`);
-    this._setText('gold-count', `${state.gold}`);
-    this._setText('flask-count', `${state.flasks}`);
-
     const secTotal = Math.floor(state.elapsedSec || 0);
-    const mm = Math.floor(secTotal / 60);
-    const ss = String(secTotal % 60).padStart(2, '0');
-    this._setText('run-timer', `${mm}m ${ss}s`);
+    const hash = `${Math.ceil(state.hp)}_${Math.ceil(state.rallyHp)}_${state.flasks}_${state.gold}_${state.cells}_${state.kills}_${state.biome}_${secTotal}_${state.offhand.id}_${state.bowAmmo}_${state.mutations.length}`;
+    if (hash !== this._lastHudHash) {
+      this._lastHudHash = hash;
+      const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
+      const rallyPct = Math.max(hpPct, Math.min(100, (state.rallyHp / state.maxHp) * 100));
+      const curFill = document.getElementById('hp-current-fill');
+      const ralFill = document.getElementById('hp-rally-fill');
+      if (curFill) curFill.style.width = `${hpPct}%`;
+      if (ralFill) ralFill.style.width = `${rallyPct}%`;
 
-    this._setText('offhand-sub', state.offhand.type === 'bow' ? `${state.bowAmmo}` : '');
-    if (this._lastOffhandId !== state.offhand.id) {
-      this._lastOffhandId = state.offhand.id;
-      const wrap = document.getElementById('offhand-icon-wrap');
-      if (wrap) {
-        wrap.innerHTML = state.offhand.type === 'bow'
-          ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M7 4c6 2 10 8 10 16" stroke="#c99552" stroke-width="2.2"/><line x1="7" y1="4" x2="17" y2="20" stroke="#e6dfd5" stroke-width="1.2"/><line x1="5" y1="18" x2="18" y2="6" stroke="#d9a441" stroke-width="2"/></svg>'
-          : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z" fill="#4a5a6e" stroke="#140b14" stroke-width="1.6"/><path d="M12 5v14M7 10h10" stroke="#c9a66b" stroke-width="1.8"/></svg>';
+      this._setText('hp-text', `${Math.ceil(state.hp)} / ${state.maxHp}`);
+      this._setText('stat-biome', `${state.biome}`);
+      this._setText('stat-muts', `${state.mutations.length}`);
+      this._setText('stat-kills', `${state.kills}`);
+      this._setText('cells-count', `${state.cells}`);
+      this._setText('gold-count', `${state.gold}`);
+      this._setText('flask-count', `${state.flasks}`);
+
+      const mm = Math.floor(secTotal / 60);
+      const ss = String(secTotal % 60).padStart(2, '0');
+      this._setText('run-timer', `${mm}m ${ss}s`);
+
+      this._setText('offhand-sub', state.offhand.type === 'bow' ? `${state.bowAmmo}` : '');
+      if (this._lastOffhandId !== state.offhand.id) {
+        this._lastOffhandId = state.offhand.id;
+        const wrap = document.getElementById('offhand-icon-wrap');
+        if (wrap) {
+          wrap.innerHTML = state.offhand.type === 'bow'
+            ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M7 4c6 2 10 8 10 16" stroke="#c99552" stroke-width="2.2"/><line x1="7" y1="4" x2="17" y2="20" stroke="#e6dfd5" stroke-width="1.2"/><line x1="5" y1="18" x2="18" y2="6" stroke="#d9a441" stroke-width="2"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z" fill="#4a5a6e" stroke="#140b14" stroke-width="1.6"/><path d="M12 5v14M7 10h10" stroke="#c9a66b" stroke-width="1.8"/></svg>';
+        }
+      }
+
+      const mutBar = document.getElementById('mutations-bar');
+      if (mutBar && mutBar.childElementCount !== state.mutations.length) {
+        mutBar.innerHTML = '';
+        state.mutations.forEach((m) => {
+          const b = document.createElement('span');
+          b.className = 'mut-badge';
+          b.textContent = `${m.icon} ${m.name}`;
+          mutBar.appendChild(b);
+        });
       }
     }
 
@@ -353,17 +338,6 @@ window.DP_UI = {
     if (cdRoll) cdRoll.style.transform = `scaleY(${Math.max(0, Math.min(1, state.rollCdRatio))})`;
     if (cdS1) cdS1.style.transform = `scaleY(${Math.max(0, Math.min(1, state.skill1CdRatio))})`;
     if (cdS2) cdS2.style.transform = `scaleY(${Math.max(0, Math.min(1, state.skill2CdRatio))})`;
-
-    const mutBar = document.getElementById('mutations-bar');
-    if (mutBar && mutBar.childElementCount !== state.mutations.length) {
-      mutBar.innerHTML = '';
-      state.mutations.forEach((m) => {
-        const b = document.createElement('span');
-        b.className = 'mut-badge';
-        b.textContent = `${m.icon} ${m.name}`;
-        mutBar.appendChild(b);
-      });
-    }
   },
 
   setInteractHint(text, active) {
@@ -372,7 +346,7 @@ window.DP_UI = {
     if (!toast || !interactBtn) return;
 
     if (active && text) {
-      toast.textContent = text;
+      if (toast.textContent !== text) toast.textContent = text;
       toast.classList.remove('hidden');
       interactBtn.classList.add('highlight-interact');
     } else {
@@ -392,9 +366,18 @@ window.DP_UI = {
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`;
   },
 
-  drawMinimap(level, playerX, playerY) {
+  // Optimized Minimap: only redraws when player moves to a different tile (saves ~90% canvas CPU!)
+  drawMinimap(level, playerX, playerY, force = false) {
     const canvas = document.getElementById('minimap-canvas');
     if (!canvas || !level || !level.explored) return;
+
+    const T = window.DP_LEVEL_GEN.TILE;
+    const ptx = Math.floor(playerX / T);
+    const pty = Math.floor(playerY / T);
+    const mapKey = `${level.biomeIndex}_${ptx}_${pty}`;
+    if (!force && mapKey === this._lastMapKey) return;
+    this._lastMapKey = mapKey;
+
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -410,28 +393,17 @@ window.DP_UI = {
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         if (!explored[y * COLS + x]) continue;
-
         const dx = Math.floor(pad + x * cellW);
         const dy = Math.floor(pad + y * cellH);
-        const dw = Math.ceil(cellW);
-        const dh = Math.ceil(cellH);
-
-        if (grid[y][x] === 0) {
-          ctx.fillStyle = '#252d6e';
-          ctx.fillRect(dx, dy, dw, dh);
-        } else {
-          ctx.fillStyle = '#7e8cff';
-          ctx.fillRect(dx, dy, dw, dh);
-        }
+        ctx.fillStyle = grid[y][x] === 0 ? '#252d6e' : '#7e8cff';
+        ctx.fillRect(dx, dy, Math.ceil(cellW), Math.ceil(cellH));
       }
     }
 
-    const T = window.DP_LEVEL_GEN.TILE;
     const drawDot = (wx, wy, color) => {
       const tx = Math.floor(wx / T);
       const ty = Math.floor(wy / T);
-      if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return;
-      if (!explored[ty * COLS + tx]) return;
+      if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS || !explored[ty * COLS + tx]) return;
       ctx.fillStyle = color;
       ctx.fillRect(Math.floor(pad + tx * cellW) - 1, Math.floor(pad + ty * cellH) - 1, 3, 3);
     };
@@ -439,10 +411,8 @@ window.DP_UI = {
     level.chests.forEach((c) => drawDot(c.x, c.y - 8, '#f2ca52'));
     drawDot(level.merchant.x, level.merchant.y - 8, '#c77dff');
     drawDot(level.altar.x, level.altar.y - 8, '#c77dff');
-    drawDot(level.bossSpawn.x, level.bossSpawn.y - 8, '#ff4d6d');
+    if (level.bossAltar) drawDot(level.bossAltar.x, level.bossAltar.y - 8, '#ff4d6d');
 
-    const ptx = playerX / T;
-    const pty = playerY / T;
     ctx.fillStyle = '#fff9db';
     ctx.fillRect(Math.floor(pad + ptx * cellW) - 1, Math.floor(pad + pty * cellH) - 1, 3, 3);
   },

@@ -1,4 +1,5 @@
-// DEAD PRISON — 3 Distinct Multi-Tier 2D Metroidvania Biome Maps (populated with all 9 Gothicvania Mobs)
+// DEAD PRISON — 3 Distinct Multi-Tier 2D Metroidvania Biome Maps
+// Dedicated Sealed Boss Chamber with Summoning Altar (bossAltar) in every Biome!
 
 window.DP_LEVEL_GEN = {
   TILE: 32,
@@ -49,7 +50,7 @@ window.DP_LEVEL_GEN = {
       }
     };
 
-    let spawn, merchant, altar, bossGateX, bossGateY, bossArenaStartX, bossArenaMinY, bossArenaMaxY, bossSpawn, portalPos;
+    let spawn, merchant, altar, bossGateX, bossGateY, bossAltar, bossArenaStartX, bossArenaMinY, bossArenaMaxY, bossSpawn, portalPos;
 
     if (bIdx === 1) {
       // BIOME 1: ТЮРЕМНЫЕ КАМЕРЫ
@@ -151,18 +152,21 @@ window.DP_LEVEL_GEN = {
       carve(80, 14, 5, 35, { id: 'shaft_e', name: 'Спуск к Бездне', type: 'shaft' });
       addShaftLedges(80, 15, 49, 5);
 
-      bossGateX = 85 * T + 16;
-      bossGateY = 46.5 * T;
-      bossArenaStartX = bossGateX + 48;
+      // Dedicated Sealed Boss Chamber (narrow doorway at x=85..86, full sealed room x=87..111)
+      carve(84, 45, 4, 4); // doorway corridor into Boss Chamber
+      bossGateX = 85.5 * T;
+      bossGateY = 47 * T;
+      bossArenaStartX = 87 * T;
       bossArenaMinY = 35 * T;
       bossArenaMaxY = 50 * T;
-      carve(85, 35, 26, 14, { id: 'boss', name: 'Трон Смотрителя', type: 'boss' });
-      addWoodRow(89, 45, 5, true);
-      addWoodRow(101, 45, 5, true);
-      addWoodRow(95, 41, 6, true);
-      props.push({ x: 90 * T, y: 37.5 * T, type: 'banner' }, { x: 98 * T, y: 37.5 * T, type: 'banner' }, { x: 106 * T, y: 37.5 * T, type: 'banner' }, { x: 98 * T, y: 49 * T, type: 'statue' });
-      torches.push({ x: 88 * T, y: 49 * T }, { x: 98 * T, y: 49 * T, blue: true }, { x: 108 * T, y: 49 * T });
-      bossSpawn = { x: 103 * T, y: 47 * T };
+      carve(87, 35, 24, 14, { id: 'boss', name: 'Зал Призыва Смотрителя', type: 'boss' });
+      addWoodRow(90, 45, 5, true);
+      addWoodRow(102, 45, 5, true);
+      addWoodRow(96, 41, 6, true);
+      props.push({ x: 91 * T, y: 37.5 * T, type: 'banner' }, { x: 99 * T, y: 37.5 * T, type: 'banner' }, { x: 107 * T, y: 37.5 * T, type: 'banner' });
+      torches.push({ x: 89 * T, y: 49 * T }, { x: 99 * T, y: 49 * T, blue: true }, { x: 108 * T, y: 49 * T });
+      bossAltar = { x: 94 * T, y: 49 * T }; // Summoning Altar inside Boss Chamber!
+      bossSpawn = { x: 104 * T, y: 47 * T };
       portalPos = { x: 108 * T, y: 49 * T };
 
     } else if (bIdx === 2) {
@@ -220,18 +224,21 @@ window.DP_LEVEL_GEN = {
       addShaftLedges(78, 12, 47, 6);
       for (let sy = 22; sy <= 28; sy++) spikes.push({ x: 83 * T + 24, y: sy * T + T / 2, orient: 'wall_right' });
 
-      bossGateX = 84 * T + 16;
-      bossGateY = 21.5 * T;
-      bossArenaStartX = bossGateX + 48;
+      // Dedicated Sealed Boss Chamber
+      carve(83, 20, 4, 4);
+      bossGateX = 84.5 * T;
+      bossGateY = 22 * T;
+      bossArenaStartX = 86 * T;
       bossArenaMinY = 10 * T;
       bossArenaMaxY = 25 * T;
-      carve(84, 10, 27, 14, { id: 'boss', name: 'Лаборатория Чумы', type: 'boss' });
-      addWoodRow(88, 20, 5, true);
+      carve(86, 10, 25, 14, { id: 'boss', name: 'Алтарь Чумного Голема', type: 'boss' });
+      addWoodRow(89, 20, 5, true);
       addWoodRow(101, 20, 5, true);
-      addWoodRow(94, 16, 6, true);
-      props.push({ x: 91 * T, y: 24 * T, type: 'barrel' }, { x: 97 * T, y: 24 * T, type: 'statue' }, { x: 105 * T, y: 24 * T, type: 'crate' });
-      torches.push({ x: 87 * T, y: 24 * T, blue: true }, { x: 97 * T, y: 24 * T, blue: true }, { x: 107 * T, y: 24 * T, blue: true });
-      bossSpawn = { x: 102 * T, y: 22 * T };
+      addWoodRow(95, 16, 6, true);
+      props.push({ x: 90 * T, y: 24 * T, type: 'barrel' }, { x: 105 * T, y: 24 * T, type: 'crate' });
+      torches.push({ x: 88 * T, y: 24 * T, blue: true }, { x: 98 * T, y: 24 * T, blue: true }, { x: 107 * T, y: 24 * T, blue: true });
+      bossAltar = { x: 93 * T, y: 24 * T };
+      bossSpawn = { x: 103 * T, y: 22 * T };
       portalPos = { x: 108 * T, y: 24 * T };
 
     } else {
@@ -275,22 +282,24 @@ window.DP_LEVEL_GEN = {
       props.push({ x: 46 * T, y: 18 * T, type: 'statue' }, { x: 54 * T, y: 10.5 * T, type: 'banner' });
       torches.push({ x: 48 * T, y: 18 * T }, { x: 56 * T, y: 18 * T, blue: true });
 
-      bossGateX = 72 * T + 16;
-      bossGateY = 17.5 * T;
-      bossArenaStartX = bossGateX + 48;
+      // Dedicated Sealed Final Boss Chamber
+      carve(71, 16, 4, 4);
+      bossGateX = 72.5 * T;
+      bossGateY = 18 * T;
+      bossArenaStartX = 74 * T;
       bossArenaMinY = 6 * T;
       bossArenaMaxY = 21 * T;
-      carve(72, 6, 36, 14, { id: 'boss', name: 'Алтарь Времени', type: 'boss' });
-      addWoodRow(77, 16, 6, true);
+      carve(74, 6, 34, 14, { id: 'boss', name: 'Алтарь Порождения Ночи', type: 'boss' });
+      addWoodRow(78, 16, 6, true);
       addWoodRow(96, 16, 6, true);
-      addWoodRow(86, 12, 7, true);
+      addWoodRow(87, 12, 7, true);
       props.push(
-        { x: 78 * T, y: 8.5 * T, type: 'banner' },
-        { x: 89 * T, y: 8.5 * T, type: 'banner' },
-        { x: 100 * T, y: 8.5 * T, type: 'banner' },
-        { x: 89 * T, y: 20 * T, type: 'statue' }
+        { x: 79 * T, y: 8.5 * T, type: 'banner' },
+        { x: 90 * T, y: 8.5 * T, type: 'banner' },
+        { x: 100 * T, y: 8.5 * T, type: 'banner' }
       );
-      torches.push({ x: 76 * T, y: 20 * T }, { x: 89 * T, y: 20 * T, blue: true }, { x: 103 * T, y: 20 * T });
+      torches.push({ x: 77 * T, y: 20 * T }, { x: 90 * T, y: 20 * T, blue: true }, { x: 103 * T, y: 20 * T });
+      bossAltar = { x: 82 * T, y: 20 * T };
       bossSpawn = { x: 99 * T, y: 18 * T };
       portalPos = { x: 104 * T, y: 20 * T };
     }
@@ -343,6 +352,7 @@ window.DP_LEVEL_GEN = {
       spawn,
       merchant,
       altar,
+      bossAltar,
       bossGateX,
       bossGateY,
       bossArenaStartX,

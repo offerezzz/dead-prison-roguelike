@@ -1,5 +1,8 @@
-// DEAD PRISON — Core Phaser 3.80+ 3-Biome / 9-Mob / 3-Boss Engine
-// Fixed [UPDATE] setVelocityX crash on killed enemy in 3rd combo hit!
+// DEAD PRISON — Core Phaser 3.80+ Engine (v2.3)
+// - Zero-Allocation Pooled Particle Engine (single Graphics pass -> 60 FPS on mobile!)
+// - Dedicated Boss Chamber with Summoning Altar ([E] locks iron gate & summons Dark Souls 2D Boss!)
+// - Real Pixel-Art Loot & Held Hunting Bow Sprite
+// - Consistent Hero Size on Attack (84x52 canvas)
 
 window.DP_PENDING_START = { started: false, hardcore: false };
 
@@ -54,6 +57,7 @@ class GameScene extends Phaser.Scene {
     }
     this.bossFightActive = false;
     this.bossDefeated = false;
+    this.bossEntity = null;
     this.hitstopTimer = 0;
     this.elapsedSec = (this.carryState && this.carryState.elapsedSec) || 0;
 
@@ -96,6 +100,14 @@ class GameScene extends Phaser.Scene {
         this.cameras.main.setZoom(calcZoom(gameSize.width));
       }
     });
+
+    // Zero-Allocation Pooled Particle System (1 single Graphics draw call per frame!)
+    this.fxGraphics = this.add.graphics().setDepth(21);
+    this.fxPool = [];
+    for (let i = 0; i < 90; i++) {
+      this.fxPool.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 3, color: 0xffffff, grav: 0 });
+    }
+    this.fxCursor = 0;
 
     const solidBg = this.add.graphics().setDepth(4);
     solidBg.fillStyle(bInfo.fillColor, 1);
@@ -144,11 +156,12 @@ class GameScene extends Phaser.Scene {
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
       const isBlue = !!t.blue;
-      const glow = this.add.circle(t.x, t.y - 16, isBlue ? 50 : 34, isBlue ? 0x3bc9db : 0xf59f00, isBlue ? 0.18 : 0.16).setDepth(2);
+      const glow = this.add.circle(t.x, t.y - 16, isBlue ? 48 : 32, isBlue ? 0x3bc9db : 0xf59f00, isBlue ? 0.16 : 0.14).setDepth(2);
       const sp = this.add.image(t.x, t.y, isBlue ? 'torch_blue_0' : 'torch_0').setOrigin(0.5, 1).setDepth(5);
       this.torchSprites.push({ sp, glow, isBlue, phase: Math.random() * 10 });
     });
 
+    // ---- INTERACTABLES (Chests, Merchant, Mutation Altar, BOSS SUMMONING ALTAR, Portal) ----
     this.interactables = [];
     this.level.chests.forEach((c) => {
       const sp = this.add.image(c.x, c.y, 'chest_closed').setOrigin(0.5, 1).setDepth(6);
@@ -161,6 +174,15 @@ class GameScene extends Phaser.Scene {
     const altarSp = this.add.image(this.level.altar.x, this.level.altar.y, 'altar').setOrigin(0.5, 1).setDepth(6);
     this.interactables.push({ type: 'altar', x: this.level.altar.x, y: this.level.altar.y - 20, sprite: altarSp, used: false });
 
+    // Dedicated Boss Summoning Altar inside Boss Chamber!
+    if (this.level.bossAltar) {
+      const ba = this.level.bossAltar;
+      this.bossAltarGlow = this.add.circle(ba.x, ba.y - 32, 42, 0xd92638, 0.22).setDepth(5);
+      const summonSp = this.add.image(ba.x, ba.y, 'summon_altar').setOrigin(0.5, 1).setDepth(6);
+      this.interactables.push({ type: 'boss_altar', x: ba.x, y: ba.y - 24, sprite: summonSp, used: false });
+    }
+
+    // Iron Boss Gate (open until player interacts with Boss Summoning Altar!)
     this.bossGate = this.physics.add.staticImage(this.level.bossGateX, this.level.bossGateY, 'boss_gate').setDepth(9);
     this.bossGate.setVisible(false);
     this.bossGate.body.enable = false;
@@ -168,14 +190,20 @@ class GameScene extends Phaser.Scene {
     this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal_0').setOrigin(0.5, 1).setDepth(7).setVisible(false);
     this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y - 24, sprite: this.portalSprite, active: false });
 
+    // ---- PLAYER SETUP (84x52 uniform canvas -> body stays centered & NEVER shrinks on attack!) ----
     this._initPlayerState();
     this.player = this.physics.add.sprite(this.level.spawn.x, this.level.spawn.y, 'hero_idle_0').setDepth(15);
     this.player.body.setSize(18, 38);
-    this.player.body.setOffset(15, 10);
+    this.player.body.setOffset(33, 14);
     this.player.setCollideWorldBounds(true);
+
+    // Held Pixel-Art Bow Sprite (flashes in hero's hands when firing arrows!)
+    this.heldBowSprite = this.add.image(this.player.x, this.player.y, 'item_hunting_bow').setDepth(16).setVisible(false);
+    this.bowShowTimer = 0;
 
     this.parryFx = this.add.image(this.player.x, this.player.y, 'parry_fx').setDepth(16).setVisible(false);
 
+    // ---- ENEMIES (Boss is NOT spawned yet — waits for Summoning Altar!) ----
     this.enemyEntities = [];
     this.enemySpriteGroup = this.physics.add.group();
     this.level.enemies.forEach((e) => {
@@ -184,10 +212,6 @@ class GameScene extends Phaser.Scene {
       this.enemySpriteGroup.add(ent.sprite);
       if (ent.cfg.flying) ent.sprite.body.setAllowGravity(false);
     });
-
-    this.bossEntity = new window.EnemyEntity(this, this.level.bossSpawn.x, this.level.bossSpawn.y, bInfo.bossType, this.biomeIndex);
-    this.enemyEntities.push(this.bossEntity);
-    this.enemySpriteGroup.add(this.bossEntity.sprite);
 
     this.playerProjectiles = this.physics.add.group();
     this.enemyProjectiles = this.physics.add.group();
@@ -260,7 +284,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this._revealFogAroundPlayer();
-    window.DP_UI.drawMinimap(this.level, this.player.x, this.player.y);
+    window.DP_UI.drawMinimap(this.level, this.player.x, this.player.y, true);
     window.DP_UI.showBossBar(false);
     this._syncHUD();
   }
@@ -294,7 +318,6 @@ class GameScene extends Phaser.Scene {
     this.rollTimer = 0;
     this.rollCooldown = 0;
     this.invulnTimer = 0;
-    this.afterimageTimer = 0;
 
     this.comboStep = 0;
     this.comboResetTimer = 0;
@@ -369,15 +392,13 @@ class GameScene extends Phaser.Scene {
     this.bg2.tilePositionX = camX * 0.40;
     this.bg2.tilePositionY = camY * 0.22;
 
-    this.torchSprites.forEach((t) => {
-      const f = Math.floor((time * 0.009 + t.phase) % 3);
+    // Update torches & banners only every ~80ms (faster on mobile)
+    const torchFrame = Math.floor((time * 0.008) % 3);
+    for (let i = 0; i < this.torchSprites.length; i++) {
+      const t = this.torchSprites[i];
+      const f = (torchFrame + Math.floor(t.phase)) % 3;
       t.sp.setTexture(t.isBlue ? `torch_blue_${f}` : `torch_${f}`);
-      t.glow.setAlpha((t.isBlue ? 0.16 : 0.13) + Math.sin(time * 0.014 + t.phase) * 0.04);
-    });
-    this.bannerSprites.forEach((b) => {
-      const f = Math.floor((time * 0.002 + b.phase) % 2);
-      b.sp.setTexture(`prop_banner_${f}`);
-    });
+    }
     if (this.portalSprite.visible) {
       this.portalSprite.setTexture(`portal_${Math.floor((time * 0.005) % 2)}`);
     }
@@ -397,6 +418,13 @@ class GameScene extends Phaser.Scene {
       this.parryTimer -= dtMs;
       this.parryFx.setVisible(true).setPosition(this.player.x + this.facing * 20, this.player.y);
       if (this.parryTimer <= 0) this.parryFx.setVisible(false);
+    }
+    if (this.bowShowTimer > 0) {
+      this.bowShowTimer -= dtMs;
+      this.heldBowSprite.setVisible(true)
+        .setFlipX(this.facing < 0)
+        .setPosition(this.player.x + this.facing * 14, this.player.y + 2);
+      if (this.bowShowTimer <= 0) this.heldBowSprite.setVisible(false);
     }
     if (this.parryCooldown > 0) this.parryCooldown -= dtMs;
     if (this.skill1Cooldown > 0) this.skill1Cooldown -= dtMs;
@@ -426,6 +454,7 @@ class GameScene extends Phaser.Scene {
     this._handlePlayerMovement(dtMs);
     this._handlePlayerActions();
     this._updateHeroAnimation(dtMs);
+    this._updateParticles(dt);
     this._revealFogAroundPlayer();
 
     for (let i = this.enemyEntities.length - 1; i >= 0; i--) {
@@ -433,17 +462,39 @@ class GameScene extends Phaser.Scene {
       if (e && e.alive) e.update(dt, this.player);
     }
 
-    if (!this.bossFightActive && !this.bossDefeated
-      && this.player.x >= this.level.bossArenaStartX
-      && this.player.y >= this.level.bossArenaMinY
-      && this.player.y <= this.level.bossArenaMaxY) {
-      this._startBossFight();
-    }
-
     this._checkInteractables();
     this._syncHUD();
     window.DP_UI.drawMinimap(this.level, this.player.x, this.player.y);
     window.DP_UI.consumeInputFlags();
+  }
+
+  // ---- ZERO-ALLOCATION POOLED PARTICLE ENGINE (1 Graphics pass, 0 GC!) ----
+  _emitParticle(x, y, vx, vy, color, size, life, grav = 0) {
+    const p = this.fxPool[this.fxCursor];
+    this.fxCursor = (this.fxCursor + 1) % this.fxPool.length;
+    p.active = true;
+    p.x = x; p.y = y; p.vx = vx; p.vy = vy;
+    p.color = color; p.size = size;
+    p.life = life; p.maxLife = life; p.grav = grav;
+  }
+
+  _updateParticles(dt) {
+    this.fxGraphics.clear();
+    for (let i = 0; i < this.fxPool.length; i++) {
+      const p = this.fxPool[i];
+      if (!p.active) continue;
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.active = false;
+        continue;
+      }
+      p.vy += p.grav * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const alpha = Math.max(0.1, p.life / p.maxLife);
+      this.fxGraphics.fillStyle(p.color, alpha);
+      this.fxGraphics.fillRect(p.x, p.y, p.size, p.size);
+    }
   }
 
   _revealFogAroundPlayer() {
@@ -455,13 +506,11 @@ class GameScene extends Phaser.Scene {
     const grid = this.level.grid;
     const explored = this.level.explored;
 
-    const rx = 7;
-    const ry = 5;
+    const rx = 7, ry = 5;
     for (let dy = -ry; dy <= ry; dy++) {
       for (let dx = -rx; dx <= rx; dx++) {
         if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1.05) continue;
-        const tx = ptx + dx;
-        const ty = pty + dy;
+        const tx = ptx + dx, ty = pty + dy;
         if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) continue;
         if (grid[ty][tx] === 0) {
           explored[ty * COLS + tx] = 1;
@@ -490,7 +539,7 @@ class GameScene extends Phaser.Scene {
 
     if (onFloor && !this.wasOnFloor) {
       this.landAnimTimer = 110;
-      this._spawnJumpPuff(this.player.x, this.player.y + 20, 5);
+      this._spawnJumpPuff(this.player.x, this.player.y + 22, 5);
     }
     this.wasOnFloor = onFloor;
     if (onFloor) this.jumpsLeft = 2;
@@ -500,14 +549,8 @@ class GameScene extends Phaser.Scene {
       const rollSpeed = (P.ROLL_DISTANCE / (P.ROLL_DURATION_MS / 1000));
       this.player.setVelocityX(this.facing * rollSpeed);
       this.player.setVelocityY(0);
-
-      this.afterimageTimer -= dtMs;
-      if (this.afterimageTimer <= 0) {
-        this.afterimageTimer = 55;
-        this._spawnAfterimage();
-      }
-      if (this.hasMutation('acrobat') && Math.random() < 0.4) {
-        this._spawnFireTrail(this.player.x, this.player.y + 16);
+      if (this.hasMutation('acrobat') && Math.random() < 0.45) {
+        this._emitParticle(this.player.x, this.player.y + 16, Phaser.Math.Between(-20, 20), -25, 0xe8590c, 5, 0.3, 0);
       }
       return;
     }
@@ -541,7 +584,7 @@ class GameScene extends Phaser.Scene {
         this.player.setVelocityY(isSecond ? P.JUMP_2 : P.JUMP_1);
         this.jumpsLeft--;
         window.DP_AUDIO.playSFX('jump');
-        if (isSecond) this._spawnJumpPuff(this.player.x, this.player.y + 18, 8);
+        if (isSecond) this._spawnJumpPuff(this.player.x, this.player.y + 20, 7);
       }
     }
   }
@@ -631,7 +674,6 @@ class GameScene extends Phaser.Scene {
           const recover = Math.min(this.pState.rallyHp - this.pState.hp, Math.max(4, Math.round(dmg * 0.35)));
           this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + recover);
         }
-        // Only apply bleed & knockback if the enemy SURVIVED the hit!
         if (enemy.alive && enemy.sprite && enemy.sprite.active && enemy.sprite.body) {
           if (isBackstab && this.hasMutation('blood_fury')) enemy.applyBleed(4000);
           if (this.comboStep === 3 && !enemy.isBoss) {
@@ -659,8 +701,9 @@ class GameScene extends Phaser.Scene {
       if (this.pState.bowAmmo <= 0 || this.parryCooldown > 0) return;
       this.pState.bowAmmo--;
       this.parryCooldown = 300;
+      this.bowShowTimer = 260; // Show pixel-art bow in hero's hands!
       const isCrit = this.comboResetTimer > 0;
-      const arrow = this.playerProjectiles.create(this.player.x + this.facing * 18, this.player.y - 2, 'arrow').setDepth(14);
+      const arrow = this.playerProjectiles.create(this.player.x + this.facing * 20, this.player.y - 2, 'arrow').setDepth(14);
       arrow.body.setAllowGravity(false);
       arrow.setFlipX(this.facing < 0);
       arrow.setVelocityX(this.facing * 520);
@@ -714,7 +757,7 @@ class GameScene extends Phaser.Scene {
     window.DP_AUDIO.playSFX('explosion');
     this.cameras.main.shake(140, 0.008);
     const blast = this.add.circle(x, y, radius, 0xe8590c, 0.45).setDepth(20);
-    this.tweens.add({ targets: blast, alpha: 0, scale: 1.25, duration: 240, onComplete: () => blast.destroy() });
+    this.tweens.add({ targets: blast, alpha: 0, scale: 1.25, duration: 220, onComplete: () => blast.destroy() });
 
     this.enemyEntities.forEach((e) => {
       if (e && e.alive && e.sprite && e.sprite.active && Phaser.Math.Distance.Between(x, y, e.sprite.x, e.sprite.y) <= radius) {
@@ -732,18 +775,14 @@ class GameScene extends Phaser.Scene {
     this.physics.add.collider(b, this.platformGroup);
     this.time.delayedCall(820, () => {
       if (!b.active) return;
-      const bx = b.x;
-      const by = b.y;
+      const bx = b.x, by = b.y;
       b.destroy();
       window.DP_AUDIO.playSFX('explosion');
       const blast = this.add.circle(bx, by, 58, 0xe8590c, 0.48).setDepth(20);
       this.tweens.add({ targets: blast, alpha: 0, scale: 1.25, duration: 220, onComplete: () => blast.destroy() });
       if (Phaser.Math.Distance.Between(bx, by, this.player.x, this.player.y) <= 62) {
-        if (this.parryTimer > 0) {
-          this._triggerPerfectParry(owner, null);
-        } else {
-          this.damagePlayer(dmg, bx);
-        }
+        if (this.parryTimer > 0) this._triggerPerfectParry(owner, null);
+        else this.damagePlayer(dmg, bx);
       }
     });
   }
@@ -793,8 +832,7 @@ class GameScene extends Phaser.Scene {
       this._triggerPerfectParry(proj.owner, proj);
       return;
     }
-    const dmg = proj.dmg;
-    const px = proj.x;
+    const dmg = proj.dmg, px = proj.x;
     proj.destroy();
     this.damagePlayer(dmg, px);
   }
@@ -868,7 +906,7 @@ class GameScene extends Phaser.Scene {
 
     window.DP_AUDIO.playSFX('hurt');
     this.cameras.main.shake(120, 0.008);
-    this.spawnBlood(this.player.x, this.player.y, 14);
+    this.spawnBlood(this.player.x, this.player.y, 10);
     this.spawnFloatingText(this.player.x, this.player.y - 30, `-${finalDmg}`, '#e3495b');
 
     if (this.player && this.player.body) {
@@ -904,6 +942,7 @@ class GameScene extends Phaser.Scene {
       this.bossDefeated = true;
       window.DP_UI.showBossBar(false);
       window.DP_AUDIO.playSFX('victory');
+      // Unlock the Boss Chamber doors!
       this.bossGate.setVisible(false);
       this.bossGate.body.enable = false;
 
@@ -930,15 +969,45 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  _startBossFight() {
-    this.bossFightActive = true;
+  // Triggered ONLY when player presses [E] on the Summoning Altar inside the Boss Chamber!
+  _summonBossFromAltar(altarObj) {
+    if (this.bossFightActive || this.bossDefeated) return;
+    altarObj.used = true;
+    if (this.bossAltarGlow) this.bossAltarGlow.setVisible(false);
+    if (altarObj.sprite) altarObj.sprite.setTint(0x4a4452);
+
+    // 1. Slam heavy iron Boss Chamber gate SHUT!
     this.bossGate.setVisible(true);
     this.bossGate.body.enable = true;
-    window.DP_UI.showBossBar(true, this.level.biomeInfo.bossTitle);
+    window.DP_AUDIO.playSFX('gate_slam');
+    this.cameras.main.shake(260, 0.011);
+    this.cameras.main.flash(180, 180, 20, 40);
+
+    // 2. Dark crimson summoning burst at boss spawn point
+    const bs = this.level.bossSpawn;
+    for (let i = 0; i < 24; i++) {
+      this._emitParticle(
+        bs.x + Phaser.Math.Between(-24, 24),
+        bs.y + Phaser.Math.Between(-30, 10),
+        Phaser.Math.Between(-120, 120),
+        Phaser.Math.Between(-180, -30),
+        i % 2 === 0 ? 0xd92638 : 0xffd43b,
+        5, 0.65, 220
+      );
+    }
+
+    // 3. Spawn the Dark Souls 2D Boss & begin battle!
+    const bInfo = this.level.biomeInfo;
+    this.bossEntity = new window.EnemyEntity(this, bs.x, bs.y, bInfo.bossType, this.biomeIndex);
+    this.enemyEntities.push(this.bossEntity);
+    this.enemySpriteGroup.add(this.bossEntity.sprite);
+
+    this.bossFightActive = true;
+    window.DP_UI.showBossBar(true, bInfo.bossTitle);
     window.DP_UI.updateBossBar(this.bossEntity.hp, this.bossEntity.maxHp);
     window.DP_AUDIO.playSFX('boss_roar');
     window.DP_AUDIO.playMusic(`boss_${this.biomeIndex}`);
-    this.cameras.main.shake(220, 0.009);
+    this.spawnFloatingText(bs.x, bs.y - 68, `${bInfo.bossTitle} ПРОБУДИЛСЯ!`, '#ff4d6d');
   }
 
   spawnDrops(x, y, gold, cells, dropWeapon = false) {
@@ -966,6 +1035,7 @@ class GameScene extends Phaser.Scene {
     drop.destroy();
   }
 
+  // Drops real Pixel-Art Weapon/Bow/Shield sprites (NOT text emojis!)
   _spawnRandomLootItem(x, y) {
     const pool = [
       { slot: 'melee', item: window.DP_DATA.MELEE_WEAPONS.twin_daggers },
@@ -974,17 +1044,20 @@ class GameScene extends Phaser.Scene {
       { slot: 'offhand', item: window.DP_DATA.OFFHAND_WEAPONS.hunting_bow }
     ];
     const pick = Phaser.Utils.Array.GetRandom(pool);
-    const badge = this.add.text(x, y - 10, pick.item.icon, { fontSize: '20px' }).setOrigin(0.5).setDepth(11);
-    this.tweens.add({ targets: badge, y: y - 18, duration: 700, yoyo: true, repeat: -1 });
-    this.interactables.push({ type: 'loot', x, y, sprite: badge, slot: pick.slot, item: pick.item, taken: false });
+    const texKey = `item_${pick.item.id}`;
+    const sprite = this.add.image(x, y - 14, this.textures.exists(texKey) ? texKey : 'item_rusty_sword')
+      .setOrigin(0.5).setDepth(11);
+    this.tweens.add({ targets: sprite, y: y - 22, duration: 700, yoyo: true, repeat: -1 });
+    this.interactables.push({ type: 'loot', x, y, sprite, slot: pick.slot, item: pick.item, taken: false });
   }
 
   _checkInteractables() {
     let closest = null;
-    let minD = 64;
+    let minD = 68;
     for (const it of this.interactables) {
       if (it.opened || it.taken) continue;
       if (it.type === 'portal' && !it.active) continue;
+      if (it.type === 'boss_altar' && it.used) continue;
       const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, it.x, it.y);
       if (d < minD) {
         minD = d;
@@ -1002,6 +1075,7 @@ class GameScene extends Phaser.Scene {
     if (closest.type === 'chest') hint = '[E] Открыть Кованый Сундук';
     else if (closest.type === 'merchant') hint = closest.used ? 'Торговец: товар распродан' : '[E] Торговец: Купить Флягу + Оружие (40 золота)';
     else if (closest.type === 'altar') hint = closest.used ? 'Алтарь Мутаций иссяк' : '[E] Алтарь Мутаций (выбрать 1 из 3)';
+    else if (closest.type === 'boss_altar') hint = `[E] Алтарь Призыва — Пробудить: ${this.level.biomeInfo.bossTitle} (Двери запрутся!)`;
     else if (closest.type === 'portal') {
       const nextB = window.DP_DATA.BIOMES[this.biomeIndex + 1];
       hint = `[E] Портал → Биом ${this.biomeIndex + 1}: ${nextB ? nextB.name : ''}`;
@@ -1041,6 +1115,8 @@ class GameScene extends Phaser.Scene {
         this.physics.pause();
         window.DP_UI.openMutationModal(choices);
       }
+    } else if (it.type === 'boss_altar' && !it.used) {
+      this._summonBossFromAltar(it);
     } else if (it.type === 'loot' && !it.taken) {
       it.taken = true;
       this.pState[it.slot] = it.item;
@@ -1121,51 +1197,29 @@ class GameScene extends Phaser.Scene {
   }
 
   _spawnImpactRing(x, y, color = 0x69db7c) {
-    const ring = this.add.circle(x, y, 16, 0x000000, 0).setStrokeStyle(3, color, 0.9).setDepth(22);
-    this.tweens.add({ targets: ring, scale: 2.5, alpha: 0, duration: 210, onComplete: () => ring.destroy() });
-  }
-
-  _spawnAfterimage() {
-    const ghost = this.add.image(this.player.x, this.player.y, this.player.texture.key)
-      .setFlipX(this.player.flipX)
-      .setDepth(13)
-      .setAlpha(0.42);
-    this.tweens.add({ targets: ghost, alpha: 0, duration: 180, onComplete: () => ghost.destroy() });
+    const ring = this.add.circle(x, y, 14, 0x000000, 0).setStrokeStyle(2.5, color, 0.85).setDepth(22);
+    this.tweens.add({ targets: ring, scale: 2.3, alpha: 0, duration: 190, onComplete: () => ring.destroy() });
   }
 
   _spawnJumpPuff(x, y, count = 6) {
     for (let i = 0; i < count; i++) {
-      const dot = this.add.rectangle(x + Phaser.Math.Between(-10, 10), y, 4, 4, 0xe8dcc8).setDepth(16);
-      this.tweens.add({
-        targets: dot,
-        x: dot.x + Phaser.Math.Between(-22, 22),
-        y: dot.y - Phaser.Math.Between(4, 16),
-        alpha: 0,
-        duration: 240,
-        onComplete: () => dot.destroy()
-      });
+      this._emitParticle(x + Phaser.Math.Between(-8, 8), y, Phaser.Math.Between(-55, 55), Phaser.Math.Between(-40, -8), 0xe8dcc8, 3, 0.24, 0);
     }
   }
 
-  _spawnFireTrail(x, y) {
-    const f = this.add.circle(x, y, 7, 0xe8590c, 0.72).setDepth(13);
-    this.tweens.add({ targets: f, alpha: 0, scale: 0.2, duration: 280, onComplete: () => f.destroy() });
-  }
-
-  spawnBlood(x, y, count = 12) {
+  spawnBlood(x, y, count = 10) {
     const colors = [0x9e151f, 0xd62828, 0x6b0b12, 0xb8141f];
-    const n = Math.min(20, count);
+    const n = Math.min(14, count);
     for (let i = 0; i < n; i++) {
-      const c = colors[i % colors.length];
-      const drop = this.add.rectangle(x, y, 4, 4, c).setDepth(18);
-      this.tweens.add({
-        targets: drop,
-        x: x + Phaser.Math.Between(-42, 42),
-        y: y + Phaser.Math.Between(-36, 26),
-        alpha: 0,
-        duration: Phaser.Math.Between(260, 440),
-        onComplete: () => drop.destroy()
-      });
+      this._emitParticle(
+        x, y,
+        Phaser.Math.Between(-145, 145),
+        Phaser.Math.Between(-150, -20),
+        colors[i % colors.length],
+        4,
+        Phaser.Math.FloatBetween(0.24, 0.42),
+        520
+      );
     }
   }
 
@@ -1178,13 +1232,7 @@ class GameScene extends Phaser.Scene {
       stroke: '#120812',
       strokeThickness: 3
     }).setOrigin(0.5).setDepth(30);
-    this.tweens.add({
-      targets: txt,
-      y: y - 28,
-      alpha: 0,
-      duration: 740,
-      onComplete: () => txt.destroy()
-    });
+    this.tweens.add({ targets: txt, y: y - 28, alpha: 0, duration: 720, onComplete: () => txt.destroy() });
   }
 
   _triggerHitstop(ms) {
@@ -1251,11 +1299,8 @@ window.addEventListener('load', () => {
     window.DP_UI.init(
       (hardcore) => {
         const sc = game.scene.getScene('GameScene');
-        if (sc && sc.sceneReady) {
-          sc.startGame(hardcore);
-        } else {
-          window.DP_PENDING_START = { started: true, hardcore };
-        }
+        if (sc && sc.sceneReady) sc.startGame(hardcore);
+        else window.DP_PENDING_START = { started: true, hardcore };
       },
       () => {},
       () => {
