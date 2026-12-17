@@ -1,16 +1,14 @@
-// DEAD PRISON — Game Balance, Arsenal, Mutations & Enemy Data
+// DEAD PRISON — Game Balance, 3 Biomes, 3 Unique Bosses, Arsenal & Mutations
 
 window.DP_DATA = {
   PHYSICS: {
-    GRAVITY: 1120,
-    RUN_SPEED: 215,          // More deliberate, weighty side-scroller pace
-    RUN_ACCEL: 1500,         // Smooth responsive acceleration
-    RUN_DECEL: 1850,         // Crisp stop without sliding
-    JUMP_1: -505,
-    JUMP_2: -445,
-    DROP_THROUGH_MS: 220,
-    ROLL_DISTANCE: 155,
-    ROLL_DURATION_MS: 280,
+    GRAVITY: 1080,
+    RUN_SPEED: 215,
+    JUMP_1: -495,
+    JUMP_2: -435,
+    DROP_THROUGH_MS: 240,
+    ROLL_DISTANCE: 148,
+    ROLL_DURATION_MS: 290,
     ROLL_COOLDOWN_MS: 580,
     RALLY_DURATION_MS: 2500,
     PARRY_WINDOW_MS: 350,
@@ -20,14 +18,45 @@ window.DP_DATA = {
     FLASK_HEAL_PCT: 0.55,
     FLASK_DRINK_MS: 750,
     TELEGRAPH_MS: 480,
-    HITSTOP_HEAVY_MS: 48,
+    HITSTOP_HEAVY_MS: 50,
     HITSTOP_PARRY_MS: 65
+  },
+
+  BIOMES: {
+    1: {
+      id: 1,
+      name: 'Высокая Цитадель',
+      bossType: 'boss_warden',
+      bossTitle: 'СМОТРИТЕЛЬ БЕЗДНЫ',
+      fillColor: 0x361c2c,
+      bgHex: '#241320',
+      dustTints: [0xf5d061, 0xe8dcc8]
+    },
+    2: {
+      id: 2,
+      name: 'Ядовитые Стоки',
+      bossType: 'boss_alchemist',
+      bossTitle: 'ЧУМНОЙ АЛХИМИК',
+      fillColor: 0x152624,
+      bgHex: '#0d1a19',
+      dustTints: [0x69db7c, 0x38d9a9]
+    },
+    3: {
+      id: 3,
+      name: 'Часовая Башня',
+      bossType: 'boss_timekeeper',
+      bossTitle: 'ХРАНИТЕЛЬ ВРЕМЕНИ',
+      fillColor: 0x1d1b33,
+      bgHex: '#131124',
+      dustTints: [0xffd43b, 0x74c0fc]
+    }
   },
 
   MELEE_WEAPONS: {
     rusty_sword: {
       id: 'rusty_sword',
       name: 'Ржавый Меч',
+      short: 'МЕЧ',
       icon: '⚔️',
       combo: [18, 22, 40],
       speed: 0.95,
@@ -39,24 +68,26 @@ window.DP_DATA = {
     twin_daggers: {
       id: 'twin_daggers',
       name: 'Кинжалы Ассасина',
+      short: 'КИНЖ',
       icon: '🗡️',
       combo: [14, 16, 26],
-      speed: 1.4,
+      speed: 1.35,
       range: 46,
       backstabCrit: true,
       shieldBreak: false,
-      desc: 'Сверхбыстрые удары. 100% КРИТ (2x) в спину!'
+      desc: 'Быстрые удары. 100% КРИТ (2x) в спину!'
     },
     heavy_broadsword: {
       id: 'heavy_broadsword',
       name: 'Двуручный Палаш',
+      short: 'ПАЛАШ',
       icon: '🪓',
       combo: [45, 55, 65],
       speed: 0.65,
       range: 72,
       backstabCrit: false,
       shieldBreak: true,
-      desc: 'Медленный размах, 65 урона, пробивает щиты!'
+      desc: 'Мощный размах, 65 урона, пробивает щиты!'
     }
   },
 
@@ -96,6 +127,7 @@ window.DP_DATA = {
     fire_grenade: {
       id: 'fire_grenade',
       name: 'Огненная Граната',
+      short: 'ГРАН',
       icon: '💣',
       cooldownMs: 5000,
       damage: 42,
@@ -105,6 +137,7 @@ window.DP_DATA = {
     bear_trap: {
       id: 'bear_trap',
       name: 'Медвежий Капкан',
+      short: 'КАПК',
       icon: '🪤',
       cooldownMs: 5000,
       damage: 25,
@@ -151,7 +184,7 @@ window.DP_DATA = {
       id: 'zombie',
       name: 'Гниющий Узник',
       hp: 55,
-      speed: 68,
+      speed: 62,
       damage: 16,
       range: 46,
       detectRange: 250,
@@ -165,7 +198,7 @@ window.DP_DATA = {
       id: 'archer',
       name: 'Скелет-Лучник',
       hp: 45,
-      speed: 62,
+      speed: 58,
       damage: 14,
       range: 270,
       detectRange: 330,
@@ -179,7 +212,7 @@ window.DP_DATA = {
       id: 'knight',
       name: 'Рыцарь со Щитом',
       hp: 110,
-      speed: 60,
+      speed: 54,
       damage: 24,
       range: 62,
       detectRange: 260,
@@ -193,7 +226,7 @@ window.DP_DATA = {
       id: 'gargoyle',
       name: 'Каменная Гаргулья',
       hp: 70,
-      speed: 112,
+      speed: 105,
       damage: 20,
       range: 52,
       detectRange: 310,
@@ -207,7 +240,7 @@ window.DP_DATA = {
       id: 'executioner',
       name: 'Палач с Цепью',
       hp: 150,
-      speed: 74,
+      speed: 68,
       damage: 32,
       range: 74,
       detectRange: 290,
@@ -218,16 +251,43 @@ window.DP_DATA = {
       flying: false,
       elite: true
     },
-    boss: {
-      id: 'boss',
+    // BOSS 1 — High Castle
+    boss_warden: {
+      id: 'boss_warden',
       name: 'СМОТРИТЕЛЬ БЕЗДНЫ',
-      hp: 520,
-      speed: 110,
+      hp: 480,
+      speed: 105,
+      damage: 30,
+      range: 96,
+      detectRange: 620,
+      gold: 160,
+      cells: 30,
+      isBoss: true
+    },
+    // BOSS 2 — Toxic Sewers
+    boss_alchemist: {
+      id: 'boss_alchemist',
+      name: 'ЧУМНОЙ АЛХИМИК',
+      hp: 580,
+      speed: 92,
+      damage: 32,
+      range: 220,
+      detectRange: 640,
+      gold: 220,
+      cells: 45,
+      isBoss: true
+    },
+    // BOSS 3 — Clock Tower Summit
+    boss_timekeeper: {
+      id: 'boss_timekeeper',
+      name: 'ХРАНИТЕЛЬ ВРЕМЕНИ',
+      hp: 680,
+      speed: 145,
       damage: 34,
-      range: 92,
-      detectRange: 600,
-      gold: 180,
-      cells: 35,
+      range: 190,
+      detectRange: 660,
+      gold: 300,
+      cells: 65,
       isBoss: true
     }
   }
