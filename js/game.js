@@ -1,5 +1,5 @@
 // DEAD PRISON — Core Phaser 3.80+ 3-Biome / 9-Mob / 3-Boss Engine
-// Clean Hooded Hero (no trailing red scarf), real GitHub Gothicvania tiles & mobs, enemy bouncing bombs
+// Fixed post-death restart freeze (autoStart flag + physics resume + control reset) & 3rd combo hit shield break
 
 window.DP_PENDING_START = { started: false, hardcore: false };
 
@@ -26,6 +26,7 @@ class GameScene extends Phaser.Scene {
     this.biomeIndex = (data && data.biomeIndex) || 1;
     this.carryState = (data && data.carryState) || null;
     this.hardcore = !!(data && data.hardcore);
+    this.autoStart = !!(data && data.autoStart);
   }
 
   preload() {
@@ -46,7 +47,7 @@ class GameScene extends Phaser.Scene {
   _createSafe() {
     window.DP_SCENE = this;
     this.isPaused = false;
-    this.gameStarted = !!this.carryState || window.DP_PENDING_START.started;
+    this.gameStarted = this.autoStart || !!this.carryState || window.DP_PENDING_START.started;
     if (window.DP_PENDING_START.started) {
       this.hardcore = window.DP_PENDING_START.hardcore;
       window.DP_PENDING_START.started = false;
@@ -96,12 +97,10 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Solid interior rock fills
     const solidBg = this.add.graphics().setDepth(4);
     solidBg.fillStyle(bInfo.fillColor, 1);
     this.level.solidFills.forEach((f) => solidBg.fillRect(f.x, f.y, f.w, f.h));
 
-    // Real Gothicvania hand-drawn stone brick & top ledge tiles
     this.solidGroup = this.physics.add.staticGroup();
     const stoneKey = `tile_stone_b${this.biomeIndex}`;
     const topKey = `tile_top_b${this.biomeIndex}`;
@@ -109,7 +108,6 @@ class GameScene extends Phaser.Scene {
       this.solidGroup.create(s.x, s.y, s.topRim ? topKey : stoneKey).setDepth(4);
     });
 
-    // One-way wooden platforms
     this.platformGroup = this.physics.add.staticGroup();
     this.level.platforms.forEach((p) => {
       const plat = this.platformGroup.create(p.x, p.y, 'tile_wood_plat').setDepth(4);
@@ -118,7 +116,6 @@ class GameScene extends Phaser.Scene {
       plat.body.checkCollision.right = false;
     });
 
-    // Grounded Decor Props
     this.bannerSprites = [];
     this.level.props.forEach((pr) => {
       if (pr.type === 'banner') {
@@ -131,7 +128,6 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Floor & Wall Spikes
     this.spikeGroup = this.physics.add.staticGroup();
     this.level.spikes.forEach((sp) => {
       if (sp.orient === 'wall_left' || sp.orient === 'wall_right') {
@@ -145,7 +141,6 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Grounded Wall Torches & Blue Braziers
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
       const isBlue = !!t.blue;
@@ -154,7 +149,6 @@ class GameScene extends Phaser.Scene {
       this.torchSprites.push({ sp, glow, isBlue, phase: Math.random() * 10 });
     });
 
-    // Grounded Interactive Props
     this.interactables = [];
     this.level.chests.forEach((c) => {
       const sp = this.add.image(c.x, c.y, 'chest_closed').setOrigin(0.5, 1).setDepth(6);
@@ -174,7 +168,7 @@ class GameScene extends Phaser.Scene {
     this.portalSprite = this.add.image(this.level.portalPos.x, this.level.portalPos.y, 'portal_0').setOrigin(0.5, 1).setDepth(7).setVisible(false);
     this.interactables.push({ type: 'portal', x: this.level.portalPos.x, y: this.level.portalPos.y - 24, sprite: this.portalSprite, active: false });
 
-    // ---- PLAYER SETUP (clean silhouette, NO trailing red scarf!) ----
+    // ---- PLAYER SETUP ----
     this._initPlayerState();
     this.player = this.physics.add.sprite(this.level.spawn.x, this.level.spawn.y, 'hero_idle_0').setDepth(15);
     this.player.body.setSize(18, 38);
@@ -262,6 +256,7 @@ class GameScene extends Phaser.Scene {
     if (!this.gameStarted) {
       this.physics.pause();
     } else {
+      this.physics.resume();
       window.DP_AUDIO.playMusic(`explore_${this.biomeIndex}`);
       this.spawnFloatingText(this.player.x, this.player.y - 46, `БИОМ ${this.biomeIndex}: ${bInfo.name}`, '#f5d061');
     }
@@ -625,7 +620,9 @@ class GameScene extends Phaser.Scene {
         isCrit = true;
       }
 
-      const landed = enemy.takeDamage(dmg, isCrit, this.facing > 0, false, w.shieldBreak);
+      // 3rd combo hit or heavy weapon breaks enemy shields!
+      const breaksGuard = w.shieldBreak || this.comboStep === 3;
+      const landed = enemy.takeDamage(dmg, isCrit, this.facing > 0, false, breaksGuard);
       if (landed) {
         window.DP_AUDIO.playSFX(isCrit ? 'crit' : 'hit');
         this._spawnImpactRing(enemy.sprite.x, enemy.sprite.y, isCrit || this.comboStep === 3 ? 0x69db7c : 0xf5d061);
@@ -722,7 +719,6 @@ class GameScene extends Phaser.Scene {
     });
   }
 
-  // Goblin Sapper's bouncing enemy fire bomb!
   spawnEnemyBomb(owner, x, y, vx, vy, dmg) {
     const b = this.physics.add.sprite(x, y, 'grenade').setDepth(14);
     b.setVelocity(vx, vy);
@@ -874,6 +870,7 @@ class GameScene extends Phaser.Scene {
     this.player.setVelocity(knockDir * 190, -170);
 
     if (this.pState.hp <= 0) {
+      this.isPaused = true;
       this.physics.pause();
       window.DP_AUDIO.stopMusic();
       window.DP_AUDIO.playSFX('gameover');
@@ -906,6 +903,7 @@ class GameScene extends Phaser.Scene {
       if (this.biomeIndex >= 3) {
         window.DP_AUDIO.stopMusic();
         this.time.delayedCall(900, () => {
+          this.isPaused = true;
           this.physics.pause();
           window.DP_UI.showEndScreen(true, {
             biome: this.biomeIndex,
@@ -1049,7 +1047,7 @@ class GameScene extends Phaser.Scene {
       this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + 35);
       this.pState.flasks = this.pState.maxFlasks;
       this.pState.elapsedSec = this.elapsedSec;
-      this.scene.restart({ biomeIndex: this.biomeIndex + 1, carryState: this.pState, hardcore: this.hardcore });
+      this.scene.restart({ biomeIndex: this.biomeIndex + 1, carryState: this.pState, hardcore: this.hardcore, autoStart: true });
     }
   }
 
@@ -1256,14 +1254,14 @@ window.addEventListener('load', () => {
       () => {
         window.DP_AUDIO.stopMusic();
         const sc = game.scene.getScene('GameScene');
-        if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: sc.hardcore });
+        if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: sc.hardcore, autoStart: true });
       },
       (mut) => window.DP_SCENE && window.DP_SCENE.applySelectedMutation(mut),
       () => {
         window.DP_AUDIO.stopMusic();
         window.DP_PENDING_START = { started: false, hardcore: false };
         const sc = game.scene.getScene('GameScene');
-        if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: false });
+        if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: false, autoStart: false });
       }
     );
   } catch (err) {

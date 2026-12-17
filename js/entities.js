@@ -1,4 +1,4 @@
-// DEAD PRISON — 9 Unique Mobs & 3 Bosses with Individualized Attack Patterns
+// DEAD PRISON — 9 Unique Mobs & 3 Bosses with Balanced Shield Cooldown & Guard Break
 
 class EnemyEntity {
   constructor(scene, x, y, type, biomeScale = 1) {
@@ -27,10 +27,10 @@ class EnemyEntity {
     this.rootTimer = 0;
     this.bleedTimer = 0;
     this.bleedTick = 0;
+    this.blockCooldown = 0; // Shielded mobs can only block once every 3.2s!
     this.embeddedArrows = 0;
     this.bossPatternIdx = 0;
 
-    // Fallback to zombie texture if an external sheet failed to load
     const wantKey = this.isBoss ? `${this.type}_idle_0` : `enemy_${type}_0`;
     const texKey = scene.textures.exists(wantKey) ? wantKey : 'enemy_zombie_0';
     this.sprite = scene.physics.add.sprite(x, y, texKey);
@@ -85,6 +85,7 @@ class EnemyEntity {
     }
     if (this.rootTimer > 0) this.rootTimer -= dtMs;
     if (this.attackCooldown > 0) this.attackCooldown -= dtMs;
+    if (this.blockCooldown > 0) this.blockCooldown -= dtMs;
 
     const sx = this.sprite.x;
     const sy = this.sprite.y;
@@ -215,7 +216,6 @@ class EnemyEntity {
     const sx = this.sprite.x;
     const sy = this.sprite.y;
 
-    // ---- 3 UNIQUE BOSSES ----
     if (this.isBoss) {
       this._setTexSafe(`${this.type}_attack`);
       const pattern = this.bossPatternIdx % 3;
@@ -290,12 +290,10 @@ class EnemyEntity {
       }
     }
 
-    // ---- 9 UNIQUE INDIVIDUALIZED MOB ATTACKS ----
     this._setTexSafe(`enemy_${this.type}_atk`);
 
     switch (this.type) {
       case 'zombie': {
-        // SKELETON: Double-slash combo lunge (strike 1 + delayed follow-up strike 2!)
         this.stateTimer = 420;
         if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 155);
         this.scene.spawnEnemyStrike(this, sx + this.facing * 26, sy, 48, 40, this.damage);
@@ -311,7 +309,6 @@ class EnemyEntity {
       }
 
       case 'archer': {
-        // ARCHER: Aimed arrow shot + tactical hop back!
         this.stateTimer = 300;
         const dx = player.x - sx;
         const dy = player.y - sy;
@@ -325,7 +322,6 @@ class EnemyEntity {
       }
 
       case 'knight': {
-        // SHIELD KNIGHT: Heavy armored shield-bash advance + wide halberd cleave!
         this.stateTimer = 360;
         if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 185);
         this.scene.spawnEnemyStrike(this, sx + this.facing * 34, sy, 68, 48, this.damage);
@@ -334,7 +330,6 @@ class EnemyEntity {
       }
 
       case 'gargoyle': {
-        // FLYING EYE: Swooping diagonal dive-bomb straight at player, then pulls back up!
         this.stateTimer = 440;
         const ang = Math.atan2(player.y - sy, player.x - sx);
         this.sprite.setVelocity(Math.cos(ang) * 270, Math.sin(ang) * 270);
@@ -349,7 +344,6 @@ class EnemyEntity {
       }
 
       case 'executioner': {
-        // MUSHROOM BRUTE: Heavy leap slam that sends twin toxic spore orbs left & right!
         this.stateTimer = 500;
         if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 110, -250);
         this.scene.time.delayedCall(280, () => {
@@ -365,7 +359,6 @@ class EnemyEntity {
       }
 
       case 'goblin': {
-        // GOBLIN SAPPER: Lobs a bouncing fire bomb in an arc toward player!
         this.stateTimer = 340;
         this.scene.spawnEnemyBomb(this, sx + this.facing * 14, sy - 8, this.facing * 235, -265, this.damage);
         if (this.rootTimer <= 0) this.sprite.setVelocityX(-this.facing * 110);
@@ -374,7 +367,6 @@ class EnemyEntity {
       }
 
       case 'rat': {
-        // PLAGUE RAT: Low frantic floor bite-charge across the room!
         this.stateTimer = 360;
         if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 295);
         this.scene.spawnEnemyStrike(this, sx + this.facing * 22, sy + 4, 44, 24, this.damage);
@@ -383,7 +375,6 @@ class EnemyEntity {
       }
 
       case 'barbarian': {
-        // BARBARIAN BERSERKER: Leaping overhead axe cleave toward player!
         this.stateTimer = 460;
         if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 210, -290);
         this.scene.time.delayedCall(190, () => {
@@ -396,7 +387,6 @@ class EnemyEntity {
       }
 
       case 'paladin': {
-        // FALLEN PALADIN: Melee slash + golden holy shockwave projectile along the floor!
         this.stateTimer = 380;
         this.scene.spawnEnemyStrike(this, sx + this.facing * 32, sy, 62, 48, this.damage);
         this.scene.spawnEnemyProjectile(this, sx + this.facing * 28, sy + 6, this.facing * 285, 0, Math.round(this.damage * 0.8), 0xffe066, 'shuriken');
@@ -416,6 +406,7 @@ class EnemyEntity {
     if (!this.alive) return;
     this.state = 'STUNNED';
     this.stunTimer = durationMs;
+    this.blockCooldown = Math.max(this.blockCooldown, 3000);
     this.bang.setVisible(false);
     this.sprite.setVelocityX(-this.facing * 120);
     this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 42, 'ОГЛУШЁН!', '#f5d061');
@@ -435,16 +426,30 @@ class EnemyEntity {
   takeDamage(amount, isCrit = false, fromPlayerFacingRight = true, isDot = false, shieldBreak = false) {
     if (!this.alive) return false;
 
-    if (this.cfg.shielded && !isDot && !shieldBreak && this.state !== 'STUNNED') {
+    let dmg = Math.round(amount);
+
+    // Balanced Shield Block:
+    // - Only blocks while NOT attacking/winding up/stunned and ONLY when blockCooldown <= 0
+    // - After blocking 1 hit, shield goes on 3.2s cooldown and still takes 25% chip damage!
+    // - 3rd combo hit / heavy broadsword / explosions / backstab completely shatter the guard!
+    const canBlock = this.cfg.shielded && !isDot && this.blockCooldown <= 0
+      && this.state !== 'STUNNED' && this.state !== 'WINDUP' && this.state !== 'ATTACK';
+
+    if (canBlock) {
       const attackerInFront = (fromPlayerFacingRight && this.facing === -1) || (!fromPlayerFacingRight && this.facing === 1);
       if (attackerInFront) {
-        this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 30, 'БЛОК!', '#cbd5e1');
-        window.DP_AUDIO.playSFX('parry');
-        return false;
+        if (shieldBreak) {
+          this.blockCooldown = 3600;
+          this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 44, 'ПРОБИТИЕ!', '#ffd43b');
+        } else {
+          this.blockCooldown = 3200; // Immediately opens enemy up for follow-up combo hits!
+          dmg = Math.max(4, Math.round(dmg * 0.25));
+          this.scene.spawnFloatingText(this.sprite.x, this.sprite.y - 32, `БЛОК (-${dmg})`, '#cbd5e1');
+          window.DP_AUDIO.playSFX('parry');
+        }
       }
     }
 
-    const dmg = Math.round(amount);
     this.hp -= dmg;
     this.scene.spawnBlood(this.sprite.x, this.sprite.y, isCrit ? 18 : 10);
     this.scene.spawnFloatingText(

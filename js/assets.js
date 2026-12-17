@@ -1,7 +1,5 @@
 // DEAD PRISON — Real GitHub Pixel-Art Asset Loader (via jsDelivr CDN)
-// Sources:
-//   - donatodesia/Gothicvania (Hooded Hero, 9 Mobs, 3 Bosses, Real Map Tilesets, Torches & Parallax Backgrounds)
-//   - acatovic/gothicvania-codex-demo (Gothic Castle background, columns & tileset)
+// Recolors overly bright purple tiles into dark cold gothic granite so walls blend cleanly with the dark castle atmosphere!
 
 window.DP_ASSETS = {
   CDN_GOTHIC: 'https://cdn.jsdelivr.net/gh/donatodesia/Gothicvania@main/public/assets',
@@ -35,7 +33,6 @@ window.DP_ASSETS = {
       ['ext_gargoyle_atk', `${G}/characters/flyingeye/flyingeye-attack.png`],
       ['ext_exec_run', `${G}/characters/mushroom/mushroom-run.png`],
       ['ext_exec_atk', `${G}/characters/mushroom/mushroom-attack.png`],
-      // 4 NEW MOBS matching the exact Gothicvania art style!
       ['ext_goblin_run', `${G}/characters/goblin/goblin-run.png`],
       ['ext_goblin_atk', `${G}/characters/goblin/goblin-attack.png`],
       ['ext_rat_run', `${G}/characters/rat/rat-run.png`],
@@ -44,25 +41,23 @@ window.DP_ASSETS = {
       ['ext_barbarian_atk', `${G}/characters/barbarian/barbarian-attack.png`],
       ['ext_paladin_run', `${G}/characters/paladin/paladin-run.png`],
       ['ext_paladin_atk', `${G}/characters/paladin/paladin-attack.png`],
-      // 3 Unique Bosses
       ['ext_boss1_idle', `${G}/characters/king/king-idle.png`],
       ['ext_boss1_atk', `${G}/characters/king/king-attack.png`],
       ['ext_boss2_idle', `${G}/characters/necromancer/necromancer-idle.png`],
       ['ext_boss2_atk', `${G}/characters/necromancer/necromancer-attack.png`],
       ['ext_boss3_idle', `${G}/characters/paladin/paladin-idle.png`],
       ['ext_boss3_atk', `${G}/characters/paladin/paladin-attack.png`],
-      // Animated Gothicvania wall torch
       ['ext_torch_sheet', `${G}/Cold%20Corridors%20Files/Assets/Torch/torch-sheet.png`]
     ];
     strips.forEach(([k, url]) => scene.load.image(k, url));
 
-    // 3. Real Gothicvania Map Tilesets for all 3 Biomes!
+    // 3. Real Gothicvania Map Tilesets for all 3 Biomes
     scene.load.image('ext_tileset_b1', `${G}/Cold%20Corridors%20Files/Assets/Layers/tileset.png`);
     scene.load.image('ext_tileset_b2', `${G}/Cathedral/Tiles.png`);
     scene.load.image('ext_tileset_b3', `${G}/CemeteryWoodsFiles/Layers/tileset.png`);
     scene.load.image('ext_tileset_codex', `${C}/tilemaps/tiles/tileset.png`);
 
-    // 4. Real Gothic Pixel-Art Parallax Backgrounds for all 3 Biomes
+    // 4. Real Gothic Pixel-Art Parallax Backgrounds
     scene.load.image('ext_bg1_b1', `${C}/images/backgrounds/background.png`);
     scene.load.image('ext_bg2_b1', `${C}/images/backgrounds/columns.png`);
     scene.load.image('ext_bg1_b2', `${G}/Cathedral/Background_0.png`);
@@ -149,8 +144,8 @@ window.DP_ASSETS = {
     });
   },
 
-  // Smart Auto-Tile Extractor: scans a real Gothicvania tileset PNG and picks the richest textured solid brick & top ledge!
-  _extractBiomeTiles(scene, srcKey, stoneKey, topKey, rimTintHex) {
+  // Extracts hand-drawn stone brick tiles & grades them into dark atmospheric gothic stone (no bright neon purple!)
+  _extractBiomeTiles(scene, srcKey, stoneKey, topKey, rimTintHex, grade) {
     if (!scene.textures.exists(srcKey)) return;
     const img = scene.textures.get(srcKey).getSourceImage();
     if (!img || !img.width || !img.height) return;
@@ -197,12 +192,9 @@ window.DP_ASSETS = {
             }
           }
 
-          const fill = opaque / n;
-          if (fill < 0.94) continue; // Only completely solid masonry tiles!
-
+          if (opaque / n < 0.94) continue;
           const mean = sumL / opaque;
           const variance = (sumL2 / opaque) - (mean * mean);
-          // Favor textured dark/mid-tone stone (avoid flat black or pure white)
           if (mean < 16 || mean > 190) continue;
 
           const solidScore = variance * (1 - Math.abs(mean - 68) / 140);
@@ -211,7 +203,6 @@ window.DP_ASSETS = {
             bestSolid = { sx, sy };
           }
 
-          // Top ledge candidate: brighter along top edge than bottom edge
           const topContrast = (topL - botL) / (4 * tileSize);
           const topScore = variance * 0.6 + topContrast * 18;
           if (topContrast > 8 && topScore > bestTopScore) {
@@ -231,8 +222,25 @@ window.DP_ASSETS = {
       const octx = tex.getContext();
       octx.imageSmoothingEnabled = false;
       octx.drawImage(img, tileCoord.sx, tileCoord.sy, tileSize, tileSize, 0, 0, 32, 32);
+
+      // Apply dark gothic stone color grading (eliminates bright purple bricks while keeping full pixel masonry texture!)
+      if (grade) {
+        try {
+          const idata = octx.getImageData(0, 0, 32, 32);
+          const d = idata.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] === 0) continue;
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            d[i]     = Math.min(255, Math.round(lum * grade.rMul + grade.rAdd));
+            d[i + 1] = Math.min(255, Math.round(lum * grade.gMul + grade.gAdd));
+            d[i + 2] = Math.min(255, Math.round(lum * grade.bMul + grade.bAdd));
+          }
+          octx.putImageData(idata, 0, 0);
+        } catch (e) {}
+      }
+
       if (addRim) {
-        octx.fillStyle = 'rgba(10, 8, 16, 0.75)';
+        octx.fillStyle = 'rgba(8, 10, 16, 0.85)';
         octx.fillRect(0, 0, 32, 2);
         octx.fillStyle = rimTintHex;
         octx.fillRect(0, 2, 32, 3);
@@ -242,12 +250,11 @@ window.DP_ASSETS = {
 
     if (bestSolid) {
       writeTile(stoneKey, bestSolid, false);
-      writeTile(topKey, bestTop || bestSolid, !bestTop);
+      writeTile(topKey, bestTop || bestSolid, true);
     }
   },
 
   applyToTextures(scene) {
-    // 1. Replace Hero frames with real hand-drawn Hooded Hero PNGs
     const HW = 48, HH = 48;
     for (let i = 0; i < 4; i++) this._blitFitted(scene, `ext_hero_idle_${i}`, `hero_idle_${i}`, HW, HH);
     for (let i = 0; i < 6; i++) this._blitFitted(scene, `ext_hero_run_${i}`, `hero_run_${i}`, HW, HH);
@@ -266,7 +273,6 @@ window.DP_ASSETS = {
     this._blitFitted(scene, 'ext_hero_idle_2', 'hero_heal_0', HW, HH);
     this._blitFitted(scene, 'ext_hero_idle_3', 'hero_heal_1', HW, HH);
 
-    // 2. Replace all 9 Enemy types with real Gothicvania spritesheets!
     this._sliceHorizontalStrip(scene, 'ext_zombie_run', ['enemy_zombie_0', 'enemy_zombie_1', 'enemy_zombie_2', 'enemy_zombie_3'], 46, 46, true);
     this._sliceHorizontalStrip(scene, 'ext_zombie_atk', ['enemy_zombie_atk'], 46, 46, true);
 
@@ -282,7 +288,6 @@ window.DP_ASSETS = {
     this._sliceHorizontalStrip(scene, 'ext_exec_run', ['enemy_executioner_0', 'enemy_executioner_1', 'enemy_executioner_2', 'enemy_executioner_3'], 54, 54, true);
     this._sliceHorizontalStrip(scene, 'ext_exec_atk', ['enemy_executioner_atk'], 54, 54, true);
 
-    // 4 NEW MOBS!
     this._sliceHorizontalStrip(scene, 'ext_goblin_run', ['enemy_goblin_0', 'enemy_goblin_1', 'enemy_goblin_2', 'enemy_goblin_3'], 42, 42, true);
     this._sliceHorizontalStrip(scene, 'ext_goblin_atk', ['enemy_goblin_atk'], 42, 42, true);
 
@@ -295,7 +300,6 @@ window.DP_ASSETS = {
     this._sliceHorizontalStrip(scene, 'ext_paladin_run', ['enemy_paladin_0', 'enemy_paladin_1', 'enemy_paladin_2', 'enemy_paladin_3'], 54, 54, true);
     this._sliceHorizontalStrip(scene, 'ext_paladin_atk', ['enemy_paladin_atk'], 54, 54, true);
 
-    // 3. Replace all 3 Bosses
     this._sliceHorizontalStrip(scene, 'ext_boss1_idle', ['boss_warden_idle_0', 'boss_warden_idle_1'], 78, 86, true);
     this._sliceHorizontalStrip(scene, 'ext_boss1_atk', ['boss_warden_windup', 'boss_warden_attack'], 78, 86, true);
 
@@ -305,15 +309,19 @@ window.DP_ASSETS = {
     this._sliceHorizontalStrip(scene, 'ext_boss3_idle', ['boss_timekeeper_idle_0', 'boss_timekeeper_idle_1'], 78, 86, true);
     this._sliceHorizontalStrip(scene, 'ext_boss3_atk', ['boss_timekeeper_windup', 'boss_timekeeper_attack'], 78, 86, true);
 
-    // 4. Replace Wall Torches with real animated Gothicvania torch-sheet!
     this._sliceHorizontalStrip(scene, 'ext_torch_sheet', ['torch_0', 'torch_1', 'torch_2'], 24, 32, false);
 
-    // 5. Extract Real Hand-Drawn Stone Brick & Ledge Map Textures from GitHub Tilesets!
-    this._extractBiomeTiles(scene, 'ext_tileset_b1', 'tile_stone_b1', 'tile_top_b1', 'rgba(92, 148, 186, 0.55)');
-    this._extractBiomeTiles(scene, 'ext_tileset_b2', 'tile_stone_b2', 'tile_top_b2', 'rgba(180, 142, 118, 0.55)');
-    this._extractBiomeTiles(scene, 'ext_tileset_b3', 'tile_stone_b3', 'tile_top_b3', 'rgba(104, 176, 140, 0.55)');
+    // Dark cold granite for Biome 1 (replaces bright purple!), warm dark slate for Biome 2, mossy dark stone for Biome 3
+    this._extractBiomeTiles(scene, 'ext_tileset_b1', 'tile_stone_b1', 'tile_top_b1', 'rgba(98, 134, 166, 0.7)', {
+      rMul: 0.36, rAdd: 10, gMul: 0.42, gAdd: 14, bMul: 0.52, bAdd: 22
+    });
+    this._extractBiomeTiles(scene, 'ext_tileset_b2', 'tile_stone_b2', 'tile_top_b2', 'rgba(176, 134, 108, 0.65)', {
+      rMul: 0.48, rAdd: 14, gMul: 0.40, gAdd: 11, bMul: 0.42, bAdd: 14
+    });
+    this._extractBiomeTiles(scene, 'ext_tileset_b3', 'tile_stone_b3', 'tile_top_b3', 'rgba(96, 158, 128, 0.65)', {
+      rMul: 0.34, rAdd: 10, gMul: 0.44, gAdd: 14, bMul: 0.48, bAdd: 18
+    });
 
-    // 6. Replace Parallax Backgrounds with real Gothicvania layers
     const bgPairs = [
       ['ext_bg1_b1', 'bg1_b1'], ['ext_bg2_b1', 'bg2_b1'],
       ['ext_bg1_b2', 'bg1_b2'], ['ext_bg2_b2', 'bg2_b2'],

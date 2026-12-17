@@ -1,4 +1,4 @@
-// DEAD PRISON — Dead Cells Main Menu, Strict Fog-of-War Tile Minimap & 2x2+3 HUD
+// DEAD PRISON — Dead Cells Main Menu, Strict Fog-of-War Tile Minimap & Resettable Touch Controls
 
 window.DP_UI = {
   input: {
@@ -16,6 +16,7 @@ window.DP_UI = {
 
   _menuAnimId: null,
   _lastOffhandId: null,
+  _resetStickFn: null,
 
   init(onStart, onResume, onRestart, onSelectMutation, onReturnToMenu) {
     this._onSelectMutation = onSelectMutation;
@@ -23,6 +24,7 @@ window.DP_UI = {
 
     const startRun = (hardcore) => {
       window.DP_AUDIO.unlock();
+      this.resetControls();
       this.showMainMenu(false);
       onStart(hardcore);
     };
@@ -50,21 +52,25 @@ window.DP_UI = {
     });
     bindClick('btn-restart-pause', () => {
       this.togglePauseModal(false);
+      this.resetControls();
       onRestart();
     });
     bindClick('btn-to-menu', () => {
       this.togglePauseModal(false);
+      this.resetControls();
       this.showMainMenu(true);
       if (onReturnToMenu) onReturnToMenu();
     });
     bindClick('btn-retry', () => {
       const m = document.getElementById('modal-end');
       if (m) m.classList.add('hidden');
+      this.resetControls();
       onRestart();
     });
     bindClick('btn-end-menu', () => {
       const m = document.getElementById('modal-end');
       if (m) m.classList.add('hidden');
+      this.resetControls();
       this.showMainMenu(true);
       if (onReturnToMenu) onReturnToMenu();
     });
@@ -75,6 +81,14 @@ window.DP_UI = {
 
     this._initVirtualStick();
     this._initTouchButtons();
+  },
+
+  resetControls() {
+    this.input.moveX = 0;
+    this.input.down = false;
+    this.consumeInputFlags();
+    if (this._resetStickFn) this._resetStickFn();
+    document.querySelectorAll('.dc-slot.pressed').forEach((el) => el.classList.remove('pressed'));
   },
 
   showMainMenu(show) {
@@ -209,12 +223,14 @@ window.DP_UI = {
     const knob = document.getElementById('stick-knob');
     if (!zone || !knob) return;
     let activePointerId = null;
-    const maxR = 32;
+
+    const getMaxR = () => Math.max(30, Math.floor(zone.clientWidth * 0.34));
 
     const updateStick = (clientX, clientY) => {
       const rect = zone.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
+      const maxR = getMaxR();
       let dx = clientX - cx;
       let dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
@@ -225,8 +241,8 @@ window.DP_UI = {
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
       const normX = dx / maxR;
       const normY = dy / maxR;
-      this.input.moveX = Math.abs(normX) > 0.2 ? (normX > 0 ? 1 : -1) : 0;
-      this.input.down = normY > 0.52;
+      this.input.moveX = Math.abs(normX) > 0.18 ? (normX > 0 ? 1 : -1) : 0;
+      this.input.down = normY > 0.50;
     };
 
     const resetStick = () => {
@@ -235,12 +251,13 @@ window.DP_UI = {
       this.input.moveX = 0;
       this.input.down = false;
     };
+    this._resetStickFn = resetStick;
 
     zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       window.DP_AUDIO.unlock();
       activePointerId = e.pointerId;
-      zone.setPointerCapture(e.pointerId);
+      try { zone.setPointerCapture(e.pointerId); } catch (_) {}
       updateStick(e.clientX, e.clientY);
     });
     zone.addEventListener('pointermove', (e) => {
@@ -375,7 +392,6 @@ window.DP_UI = {
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`;
   },
 
-  // STRICT FOG-OF-WAR MINIMAP: Shows ONLY tiles the player has actually explored! Zero unvisited hints!
   drawMinimap(level, playerX, playerY) {
     const canvas = document.getElementById('minimap-canvas');
     if (!canvas || !level || !level.explored) return;
@@ -393,7 +409,7 @@ window.DP_UI = {
 
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
-        if (!explored[y * COLS + x]) continue; // STRICTLY HIDDEN until explored!
+        if (!explored[y * COLS + x]) continue;
 
         const dx = Math.floor(pad + x * cellW);
         const dy = Math.floor(pad + y * cellH);
@@ -401,18 +417,15 @@ window.DP_UI = {
         const dh = Math.ceil(cellH);
 
         if (grid[y][x] === 0) {
-          // Explored corridor interior
           ctx.fillStyle = '#252d6e';
           ctx.fillRect(dx, dy, dw, dh);
         } else {
-          // Explored wall edge bordering an explored corridor (crisp Dead Cells blue-lavender outline!)
           ctx.fillStyle = '#7e8cff';
           ctx.fillRect(dx, dy, dw, dh);
         }
       }
     }
 
-    // Draw discovered POIs ONLY if their tile has been explored
     const T = window.DP_LEVEL_GEN.TILE;
     const drawDot = (wx, wy, color) => {
       const tx = Math.floor(wx / T);
@@ -428,7 +441,6 @@ window.DP_UI = {
     drawDot(level.altar.x, level.altar.y - 8, '#c77dff');
     drawDot(level.bossSpawn.x, level.bossSpawn.y - 8, '#ff4d6d');
 
-    // Player bright warm marker
     const ptx = playerX / T;
     const pty = playerY / T;
     ctx.fillStyle = '#fff9db';
@@ -438,6 +450,7 @@ window.DP_UI = {
   togglePauseModal(show) {
     const m = document.getElementById('modal-pause');
     if (m) m.classList.toggle('hidden', !show);
+    if (show) this.resetControls();
     if (window.DP_SCENE) {
       window.DP_SCENE.isPaused = show;
       if (show) window.DP_SCENE.physics.pause();
@@ -449,6 +462,7 @@ window.DP_UI = {
     const modal = document.getElementById('modal-mutations');
     const grid = document.getElementById('mutation-cards');
     if (!modal || !grid) return;
+    this.resetControls();
     grid.innerHTML = '';
     choices.forEach((mut) => {
       const card = document.createElement('button');
@@ -466,6 +480,7 @@ window.DP_UI = {
   showEndScreen(victory, stats) {
     const modal = document.getElementById('modal-end');
     if (!modal) return;
+    this.resetControls();
     this._setText('end-title', victory ? 'ПОБЕДА! ЦИТАДЕЛЬ ПОКОРЕНА!' : 'УЗНИК ПАЛ');
     this._setText('end-desc', victory
       ? 'Все 3 биома и 3 босса повержены! Хранитель Времени пал перед тобой.'

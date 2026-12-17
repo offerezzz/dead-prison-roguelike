@@ -12,7 +12,7 @@ html, body {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: #241320;
+  background: #0a1f2e;
   color: #e6dfd5;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   touch-action: none;
@@ -475,36 +475,37 @@ html, body {
   pointer-events: none;
 }
 
+/* Larger, more comfortable mobile joystick */
 #stick-zone {
   position: fixed;
-  bottom: 14px;
-  left: 24px;
-  width: 92px;
-  height: 92px;
+  bottom: 12px;
+  left: 20px;
+  width: 126px;
+  height: 126px;
   pointer-events: auto;
   touch-action: none;
 }
 
 #stick-base {
   position: relative;
-  width: 92px;
-  height: 92px;
+  width: 126px;
+  height: 126px;
   border-radius: 50%;
-  background: rgba(26, 22, 32, 0.44);
-  border: 1px solid rgba(220, 215, 205, 0.18);
+  background: rgba(20, 24, 34, 0.48);
+  border: 2px solid rgba(220, 215, 205, 0.24);
 }
 
 #stick-knob {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 30px;
-  height: 30px;
-  margin-left: -15px;
-  margin-top: -15px;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
   border-radius: 50%;
-  background: rgba(238, 232, 224, 0.85);
-  border: 2px solid rgba(40, 35, 45, 0.55);
+  background: rgba(238, 232, 224, 0.86);
+  border: 2px solid rgba(40, 35, 45, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -512,9 +513,9 @@ html, body {
 }
 
 .knob-cross {
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 900;
-  color: rgba(80, 72, 88, 0.8);
+  color: rgba(70, 64, 80, 0.82);
   line-height: 1;
 }
 
@@ -590,10 +591,10 @@ html, body {
 #btn-skill2 { right: 88px; bottom: 10px; width: 42px; height: 42px; }
 #btn-skill1 { right: 144px; bottom: 10px; width: 42px; height: 42px; }
 
-/* Portrait / narrow phone layout: strictly prevent joystick-button overlap */
 @media (max-width: 520px) {
-  #stick-zone { left: 10px; bottom: 14px; width: 78px; height: 78px; }
-  #stick-base { width: 78px; height: 78px; }
+  #stick-zone { left: 10px; bottom: 12px; width: 96px; height: 96px; }
+  #stick-base { width: 96px; height: 96px; }
+  #stick-knob { width: 34px; height: 34px; margin-left: -17px; margin-top: -17px; }
   #btn-jump { right: 10px; bottom: 10px; width: 40px; height: 40px; }
   #btn-roll { right: 10px; bottom: 58px; width: 40px; height: 40px; }
   #btn-interact { right: 10px; bottom: 106px; width: 38px; height: 38px; }
