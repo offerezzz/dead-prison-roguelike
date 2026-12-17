@@ -9,6 +9,7 @@
 
 html, body {
   width: 100vw;
+  height: 100dvh;
   height: 100vh;
   overflow: hidden;
   background: #1c121b;
@@ -17,11 +18,16 @@ html, body {
   touch-action: none;
 }
 
+.hidden {
+  display: none !important;
+}
+
 #game-container {
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
+  z-index: 1;
 }
 
 #game-container canvas {
@@ -30,17 +36,164 @@ html, body {
   display: block;
 }
 
-/* HUD OVERLAY: classic flat dark gothic UI, zero neon */
+/* =========================================================
+   FULLSCREEN DEAD CELLS STYLE MAIN MENU
+   ========================================================= */
+#screen-menu {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 40;
+  overflow: hidden;
+  background: #2b141f;
+}
+
+#menu-bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.menu-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(24, 10, 18, 0.72) 0%, rgba(24, 10, 18, 0.25) 48%, rgba(24, 10, 18, 0.45) 100%);
+  pointer-events: none;
+}
+
+.menu-left-col {
+  position: relative;
+  z-index: 2;
+  padding: clamp(16px, 4vh, 38px) clamp(20px, 4vw, 48px);
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 3vh, 26px);
+}
+
+.dc-logo-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.dc-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dc-logo-word {
+  font-family: Impact, 'Arial Narrow', 'Segoe UI', sans-serif;
+  font-size: clamp(34px, 7.5vh, 58px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 0.95;
+  color: #f0faf8;
+  text-shadow: 0 3px 0 #1f4d57, 2px 5px 10px rgba(0, 0, 0, 0.65);
+}
+
+.dc-logo-flame {
+  filter: drop-shadow(0 2px 4px rgba(18, 56, 66, 0.8));
+}
+
+.dc-update-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  background: #143642;
+  border: 2px solid #5bb5bd;
+  color: #d8f3f0;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.plate-ver {
+  color: #f5d061;
+}
+
+.dc-menu-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+}
+
+.dc-nav-item {
+  background: transparent;
+  border: none;
+  padding: 5px 12px 5px 8px;
+  text-align: left;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(14px, 2.8vh, 20px);
+  color: #f2e6d8;
+  text-shadow: 1px 2px 2px #14080e;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.12s, padding-left 0.12s;
+  min-width: 240px;
+}
+
+.dc-nav-item:hover,
+.dc-nav-item.active {
+  background: linear-gradient(90deg, rgba(40, 125, 168, 0.88) 0%, rgba(40, 125, 168, 0.18) 100%);
+  color: #ffffff;
+  padding-left: 14px;
+}
+
+#menu-controls-panel {
+  background: rgba(18, 10, 16, 0.82);
+  border-left: 3px solid #d9a441;
+  padding: 8px 12px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #e6dacb;
+}
+
+#menu-controls-panel b {
+  color: #f5d061;
+}
+
+.menu-footer-left {
+  position: fixed;
+  left: 14px;
+  bottom: 8px;
+  z-index: 3;
+  font-size: 10px;
+  color: rgba(235, 220, 205, 0.7);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.menu-footer-right {
+  position: fixed;
+  right: 16px;
+  bottom: 10px;
+  z-index: 3;
+  font-size: 11px;
+  color: rgba(245, 232, 215, 0.85);
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* =========================================================
+   IN-GAME HUD (Dead Cells flat dark layout, zero neon)
+   ========================================================= */
 #hud-overlay {
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   pointer-events: none;
   z-index: 20;
 }
 
-/* TOP LEFT */
 #hud-top-left {
   position: fixed;
   top: 10px;
@@ -60,21 +213,15 @@ html, body {
 .dc-menu-btn {
   width: 30px;
   height: 30px;
-  background: rgba(24, 21, 30, 0.88);
+  background: rgba(22, 18, 28, 0.86);
   border: 2px solid #595566;
   border-radius: 2px;
   color: #dcd6cc;
-  font-size: 16px;
-  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   pointer-events: auto;
-}
-
-.dc-menu-btn:active {
-  background: #363042;
 }
 
 #hp-section {
@@ -85,8 +232,8 @@ html, body {
 
 #hp-bar-wrap {
   position: relative;
-  width: min(280px, 44vw);
-  height: 16px;
+  width: min(290px, 44vw);
+  height: 15px;
   background: #141118;
   border: 2px solid #2b2733;
   box-shadow: inset 0 0 0 1px #4f4a5c;
@@ -124,7 +271,6 @@ html, body {
   justify-content: center;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.4px;
   color: #f8f5ef;
   text-shadow: 1px 1px 0 #111;
 }
@@ -132,7 +278,7 @@ html, body {
 #stats-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .scroll-badge {
@@ -173,13 +319,13 @@ html, body {
 .cell-dot { background: #64b5f6; }
 .gold-dot { background: #e09f24; }
 
-/* Square Classic Flask Button under top bar (left side, like screenshot) */
+/* Square Classic Flask Slot */
 .dc-flask-btn {
   position: relative;
   width: 44px;
   height: 44px;
-  margin-left: 10px;
-  margin-top: 6px;
+  margin-left: 12px;
+  margin-top: 4px;
 }
 
 .slot-badge {
@@ -211,10 +357,10 @@ html, body {
 /* BOSS HUD */
 #boss-hud {
   position: fixed;
-  top: 12px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(320px, 42vw);
+  width: min(300px, 38vw);
   text-align: center;
   pointer-events: none;
 }
@@ -260,7 +406,7 @@ html, body {
 
 #minimap-canvas {
   width: 116px;
-  height: 68px;
+  height: 66px;
   background: rgba(14, 10, 16, 0.82);
   border: 1px solid #3c3445;
 }
@@ -293,10 +439,10 @@ html, body {
   pointer-events: auto;
 }
 
-/* INTERACT / LOOT TOAST */
+/* INTERACT TOAST */
 #interact-toast {
   position: fixed;
-  bottom: 150px;
+  bottom: 146px;
   left: 50%;
   transform: translateX(-50%);
   padding: 6px 12px;
@@ -306,83 +452,80 @@ html, body {
   font-size: 12px;
   font-weight: 700;
   text-align: center;
-  max-width: 350px;
+  max-width: 340px;
   pointer-events: none;
 }
 
-/* BOTTOM LEFT: Flat Neutral Translucent Joystick (matching screenshot) */
+/* BOTTOM LEFT: Flat Neutral Translucent Joystick */
 #stick-zone {
   position: fixed;
-  bottom: 24px;
+  bottom: 22px;
   left: 34px;
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
   pointer-events: auto;
   touch-action: none;
 }
 
 #stick-base {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
   border-radius: 50%;
-  background: rgba(24, 22, 28, 0.45);
-  border: 1px solid rgba(220, 215, 205, 0.25);
+  background: rgba(20, 18, 24, 0.45);
+  border: 1px solid rgba(220, 215, 205, 0.22);
 }
 
 #stick-knob {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 34px;
-  height: 34px;
-  margin-left: -17px;
-  margin-top: -17px;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  margin-top: -16px;
   border-radius: 50%;
-  background: rgba(235, 230, 220, 0.8);
-  border: 2px solid rgba(40, 35, 45, 0.7);
+  background: rgba(235, 230, 222, 0.82);
+  border: 2px solid rgba(35, 30, 40, 0.72);
   pointer-events: none;
 }
 
-/* BOTTOM RIGHT: Square Flat Dead Cells Action Slots (no neon, min 14px gap) */
+/* BOTTOM RIGHT: Dead Cells Mobile Square Action Tiles */
 .dc-slot {
-  background: rgba(22, 18, 28, 0.8);
+  background: rgba(20, 17, 26, 0.78);
   border: 2px solid #595366;
   border-radius: 2px;
   color: #f0eae0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
   touch-action: none;
   cursor: pointer;
   overflow: hidden;
+  padding: 0;
 }
 
 .dc-slot:active, .dc-slot.pressed {
-  transform: scale(0.93);
-  background: rgba(58, 50, 70, 0.9);
-  border-color: #c8bfa8;
+  transform: scale(0.92);
+  background: rgba(58, 50, 70, 0.92);
+  border-color: #d6cbb8;
 }
 
-.dc-action-tile {
+.dc-tile {
   position: fixed;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
 }
 
-.slot-icon {
-  font-size: 20px;
-  line-height: 1;
-}
-
-.slot-label {
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  margin-top: 2px;
-  color: #cfc6b8;
+.slot-corner {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-size: 9px;
+  font-weight: 900;
+  color: #f0eae0;
+  text-shadow: 1px 1px 0 #000;
 }
 
 .dc-border-red { border-color: #9e3838; }
@@ -398,59 +541,59 @@ html, body {
   pointer-events: none;
 }
 
-/* Right-side layout inspired by Dead Cells mobile screenshot (strictly >= 16px gaps) */
-/* Far right column: Interact (top), Roll (mid), Jump (bottom) */
+/* Exact Dead Cells mobile right-side cluster (works cleanly even on short landscape phone screens!) */
+/* Far right column */
 #btn-jump {
-  right: 18px;
-  bottom: 18px;
-  width: 56px;
-  height: 56px;
+  right: 16px;
+  bottom: 14px;
+  width: 50px;
+  height: 50px;
 }
 
 #btn-roll {
-  right: 18px;
-  bottom: 92px;
-  width: 56px;
-  height: 56px;
+  right: 16px;
+  bottom: 80px;
+  width: 50px;
+  height: 50px;
 }
 
 #btn-interact {
-  right: 18px;
-  bottom: 166px;
-  width: 50px;
-  height: 50px;
+  right: 16px;
+  bottom: 146px;
+  width: 46px;
+  height: 46px;
   opacity: 0.55;
 }
 
 #btn-interact.highlight-interact {
   opacity: 1;
   border-color: #d9a441;
-  background: rgba(66, 48, 22, 0.9);
+  background: rgba(74, 52, 22, 0.9);
 }
 
-/* Left of far-right column: Attack & Offhand on upper row, Skill on lower row */
+/* Inner cluster (2 staggered rows left of Jump/Roll, strictly >= 16px gap) */
 #btn-attack {
-  right: 94px;
-  bottom: 92px;
-  width: 58px;
-  height: 58px;
+  right: 86px;
+  bottom: 80px;
+  width: 50px;
+  height: 50px;
 }
 
 #btn-offhand {
-  right: 170px;
-  bottom: 92px;
-  width: 52px;
-  height: 52px;
+  right: 154px;
+  bottom: 80px;
+  width: 48px;
+  height: 48px;
 }
 
 #btn-skill {
-  right: 132px;
-  bottom: 18px;
-  width: 52px;
-  height: 52px;
+  right: 118px;
+  bottom: 14px;
+  width: 48px;
+  height: 48px;
 }
 
-/* MODALS (classic parchment/slate gothic style, zero neon) */
+/* MODALS */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -462,22 +605,18 @@ html, body {
   padding: 16px;
 }
 
-.hidden {
-  display: none !important;
-}
-
 .modal-card {
   background: #1f1722;
   border: 2px solid #635366;
   border-radius: 4px;
-  padding: 22px 26px;
-  max-width: 480px;
+  padding: 20px 24px;
+  max-width: 460px;
   width: 100%;
   text-align: center;
 }
 
 .wide-card {
-  max-width: 660px;
+  max-width: 640px;
 }
 
 .title-eyebrow {
@@ -488,43 +627,11 @@ html, body {
   margin-bottom: 4px;
 }
 
-.game-title {
-  font-size: 36px;
-  font-weight: 900;
-  letter-spacing: 3px;
-  color: #d94141;
-  text-shadow: 2px 3px 0 #14080a;
-  margin-bottom: 8px;
-}
-
-.game-subtitle {
-  font-size: 13px;
-  color: #c2b6aa;
-  margin-bottom: 14px;
-}
-
-.controls-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 12px;
-  text-align: left;
-  background: #151018;
-  border: 1px solid #44394a;
-  padding: 10px 12px;
-  font-size: 11px;
-  color: #d8cfc4;
-  margin-bottom: 16px;
-}
-
-.controls-grid b {
-  color: #e0b060;
-}
-
 .primary-btn {
-  padding: 10px 24px;
+  padding: 9px 20px;
   font-size: 13px;
   font-weight: 900;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   color: #f8f2e8;
   background: #9e2a2b;
   border: 2px solid #c95b5b;
@@ -533,13 +640,9 @@ html, body {
   pointer-events: auto;
 }
 
-.primary-btn:hover {
-  background: #b53233;
-}
-
 .secondary-btn {
-  padding: 10px 18px;
-  font-size: 13px;
+  padding: 9px 16px;
+  font-size: 12px;
   font-weight: 700;
   color: #dcd3c8;
   background: #2e2433;
@@ -551,8 +654,9 @@ html, body {
 
 .modal-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   justify-content: center;
+  flex-wrap: wrap;
   margin-top: 16px;
 }
 

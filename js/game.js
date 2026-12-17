@@ -1,5 +1,5 @@
 // DEAD PRISON — Core Phaser 3.80+ Side-Scroller Engine
-// Deliberate weighty movement, Dead Cells High Peak Castle aesthetics & rich multi-frame animations
+// Supports Normal & Hardcore modes, safe resize on mobile, and clean main-menu handoff
 
 class GameScene extends Phaser.Scene {
   constructor() {
@@ -9,6 +9,7 @@ class GameScene extends Phaser.Scene {
   init(data) {
     this.biomeIndex = (data && data.biomeIndex) || 1;
     this.carryState = (data && data.carryState) || null;
+    this.hardcore = !!(data && data.hardcore);
   }
 
   create() {
@@ -31,13 +32,23 @@ class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.physics.world.gravity.y = window.DP_DATA.PHYSICS.GRAVITY;
 
-    // 3-LAYER WARM CASTLE PARALLAX (0.15, 0.40, 1.00)
+    // 3-LAYER WARM CASTLE PARALLAX
     const camW = this.scale.width;
     const camH = this.scale.height;
     this.bg1 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer1').setOrigin(0, 0).setScrollFactor(0).setDepth(0);
     this.bg2 = this.add.tileSprite(0, 0, camW, camH, 'bg_layer2').setOrigin(0, 0).setScrollFactor(0).setDepth(1);
 
-    // Warm sunlit castle dust motes (Phaser 3.80+ direct ParticleEmitter)
+    // Resize parallax layers cleanly if mobile address bar hides/rotates
+    this.scale.on('resize', (gameSize) => {
+      if (this.bg1 && this.bg2) {
+        this.bg1.setSize(gameSize.width, gameSize.height);
+        this.bg2.setSize(gameSize.width, gameSize.height);
+      }
+      if (this.cameras && this.cameras.main) {
+        this.cameras.main.setZoom(Math.max(1.0, Math.min(1.45, gameSize.width / 820)));
+      }
+    });
+
     this.dustEmitter = this.add.particles(0, 0, 'pixel_dot', {
       x: { min: 0, max: this.level.worldWidth },
       y: { min: 80, max: this.level.worldHeight - 80 },
@@ -51,13 +62,11 @@ class GameScene extends Phaser.Scene {
       quantity: 2
     }).setDepth(3);
 
-    // Solid burgundy-plum castle walls & floors
     this.solidGroup = this.physics.add.staticGroup();
     this.level.solids.forEach((s) => {
       this.solidGroup.create(s.x, s.y, s.moss ? 'tile_stone_moss' : 'tile_stone').setDepth(4);
     });
 
-    // Warm golden-oak one-way platforms
     this.platformGroup = this.physics.add.staticGroup();
     this.level.platforms.forEach((p) => {
       const plat = this.platformGroup.create(p.x, p.y, 'tile_wood_plat').setDepth(4);
@@ -66,7 +75,6 @@ class GameScene extends Phaser.Scene {
       plat.body.checkCollision.right = false;
     });
 
-    // Castle Decor Props (banners, barrels, crates)
     this.bannerSprites = [];
     this.level.props.forEach((pr) => {
       if (pr.type === 'banner') {
@@ -77,7 +85,6 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Floor Spikes
     this.spikeGroup = this.physics.add.staticGroup();
     this.level.spikes.forEach((sp) => {
       const spike = this.spikeGroup.create(sp.x, sp.y + 4, 'tile_spike').setDepth(5);
@@ -85,7 +92,6 @@ class GameScene extends Phaser.Scene {
       spike.body.setOffset(3, 14);
     });
 
-    // Flickering Wax Candles & Warm Glow
     this.torchSprites = [];
     this.level.torches.forEach((t) => {
       const glow = this.add.circle(t.x, t.y - 4, 38, 0xf59f00, 0.16).setDepth(2);
@@ -93,7 +99,6 @@ class GameScene extends Phaser.Scene {
       this.torchSprites.push({ sp, glow, phase: Math.random() * 10 });
     });
 
-    // Interactive Props
     this.interactables = [];
     this.level.chests.forEach((c) => {
       const sp = this.add.image(c.x, c.y, 'chest_closed').setDepth(6);
@@ -120,7 +125,6 @@ class GameScene extends Phaser.Scene {
     this.player.body.setOffset(21, 16);
     this.player.setCollideWorldBounds(true);
 
-    // Dynamic Trailing Crimson Scarf
     this.scarfGraphics = this.add.graphics().setDepth(14);
     this.scarfNodes = [];
     for (let i = 0; i < 7; i++) {
@@ -170,7 +174,7 @@ class GameScene extends Phaser.Scene {
 
     this.cameras.main.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setZoom(Math.max(1.05, Math.min(1.5, camW / 820)));
+    this.cameras.main.setZoom(Math.max(1.0, Math.min(1.45, camW / 820)));
 
     this.keys = this.input.keyboard.addKeys({
       left: Phaser.Input.Keyboard.KeyCodes.A,
@@ -265,8 +269,10 @@ class GameScene extends Phaser.Scene {
     return this.pState.mutations.some((m) => m.id === id);
   }
 
-  startGame() {
+  startGame(hardcore = false) {
+    this.hardcore = hardcore;
     this.gameStarted = true;
+    this.isPaused = false;
     this.physics.resume();
     window.DP_AUDIO.playMusic('explore');
   }
@@ -292,12 +298,10 @@ class GameScene extends Phaser.Scene {
       window.DP_AUDIO.toggleMute();
     }
 
-    // Parallax
     const camX = this.cameras.main.scrollX;
     this.bg1.tilePositionX = camX * 0.15;
     this.bg2.tilePositionX = camX * 0.40;
 
-    // Animated environment: candles, banners, portal
     this.torchSprites.forEach((t) => {
       const f = Math.floor((time * 0.009 + t.phase) % 3);
       t.sp.setTexture(`torch_${f}`);
@@ -311,7 +315,6 @@ class GameScene extends Phaser.Scene {
       this.portalSprite.setTexture(`portal_${Math.floor((time * 0.005) % 2)}`);
     }
 
-    // Timers
     if (this.dropThroughTimer > 0) this.dropThroughTimer -= dtMs;
     if (this.rollCooldown > 0) this.rollCooldown -= dtMs;
     if (this.invulnTimer > 0) this.invulnTimer -= dtMs;
@@ -332,7 +335,6 @@ class GameScene extends Phaser.Scene {
     if (this.skillCooldown > 0) this.skillCooldown -= dtMs;
     if (this.berserkTimer > 0) this.berserkTimer -= dtMs;
 
-    // Rally bar decay
     if (this.pState.rallyHp > this.pState.hp) {
       if (this.pState.rallyTimer > 0) {
         this.pState.rallyTimer -= dtMs;
@@ -341,7 +343,6 @@ class GameScene extends Phaser.Scene {
       }
     }
 
-    // Healing flask channel
     if (this.flaskDrinkTimer > 0) {
       this.flaskDrinkTimer -= dtMs;
       if (this.flaskDrinkTimer <= 0) {
@@ -378,7 +379,6 @@ class GameScene extends Phaser.Scene {
     const P = window.DP_DATA.PHYSICS;
     const onFloor = this.player.body.blocked.down;
 
-    // Detect landing from air -> play crouch squash & dust puff!
     if (onFloor && !this.wasOnFloor) {
       this.landAnimTimer = 110;
       this._spawnJumpPuff(this.player.x, this.player.y + 22, 5);
@@ -392,13 +392,11 @@ class GameScene extends Phaser.Scene {
       this.player.setVelocityX(this.facing * rollSpeed);
       this.player.setVelocityY(0);
 
-      // Motion afterimage ghost trail during roll
       this.afterimageTimer -= dtMs;
       if (this.afterimageTimer <= 0) {
         this.afterimageTimer = 55;
         this._spawnAfterimage();
       }
-
       if (this.hasMutation('acrobat') && Math.random() < 0.4) {
         this._spawnFireTrail(this.player.x, this.player.y + 16);
       }
@@ -516,9 +514,7 @@ class GameScene extends Phaser.Scene {
           const recover = Math.min(this.pState.rallyHp - this.pState.hp, Math.max(4, Math.round(dmg * 0.35)));
           this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + recover);
         }
-        if (isBackstab && this.hasMutation('blood_fury')) {
-          enemy.applyBleed(4000);
-        }
+        if (isBackstab && this.hasMutation('blood_fury')) enemy.applyBleed(4000);
         if (this.comboStep === 3) {
           if (!enemy.isBoss) enemy.sprite.setVelocityX(this.facing * 200);
           this._triggerHitstop(window.DP_DATA.PHYSICS.HITSTOP_HEAVY_MS);
@@ -679,9 +675,7 @@ class GameScene extends Phaser.Scene {
 
     if (attacker && attacker.alive) {
       attacker.stun(P.PARRY_STUN_MS);
-      if (off.parryDamage > 0) {
-        attacker.takeDamage(off.parryDamage, true, this.facing > 0, false, true);
-      }
+      if (off.parryDamage > 0) attacker.takeDamage(off.parryDamage, true, this.facing > 0, false, true);
       if (off.bleedOnParry) attacker.applyBleed(4000);
     }
   }
@@ -706,6 +700,7 @@ class GameScene extends Phaser.Scene {
   damagePlayer(amount, sourceX) {
     if (this.invulnTimer > 0 || this.rollTimer > 0) return;
     const P = window.DP_DATA.PHYSICS;
+    const finalDmg = this.hardcore ? Math.round(amount * 1.5) : amount;
 
     if (this.flaskDrinkTimer > 0) {
       this.flaskDrinkTimer = 0;
@@ -714,14 +709,14 @@ class GameScene extends Phaser.Scene {
 
     this.pState.rallyHp = Math.max(this.pState.rallyHp, this.pState.hp);
     this.pState.rallyTimer = P.RALLY_DURATION_MS;
-    this.pState.hp = Math.max(0, this.pState.hp - amount);
+    this.pState.hp = Math.max(0, this.pState.hp - finalDmg);
     this.invulnTimer = 680;
     this.hurtAnimTimer = 220;
 
     window.DP_AUDIO.playSFX('hurt');
     this.cameras.main.shake(120, 0.008);
     this.spawnBlood(this.player.x, this.player.y, 12);
-    this.spawnFloatingText(this.player.x, this.player.y - 30, `-${amount}`, '#e3495b');
+    this.spawnFloatingText(this.player.x, this.player.y - 30, `-${finalDmg}`, '#e3495b');
 
     const knockDir = this.player.x >= sourceX ? 1 : -1;
     this.player.setVelocity(knockDir * 190, -170);
@@ -838,7 +833,7 @@ class GameScene extends Phaser.Scene {
     else if (closest.type === 'portal') hint = `[E] Войти в Портал (Биом ${this.biomeIndex + 1})`;
     else if (closest.type === 'loot') {
       const cur = this.pState[closest.slot];
-      hint = `[E] Взять ${closest.item.icon} ${closest.item.name} (вместо ${cur.name}) — ${closest.item.desc}`;
+      hint = `[E] Взять ${closest.item.name} (вместо ${cur.name}) — ${closest.item.desc}`;
     }
     window.DP_UI.setInteractHint(hint, true);
   }
@@ -884,7 +879,7 @@ class GameScene extends Phaser.Scene {
     } else if (it.type === 'portal' && it.active) {
       this.pState.hp = Math.min(this.pState.maxHp, this.pState.hp + 30);
       this.pState.elapsedSec = this.elapsedSec;
-      this.scene.restart({ biomeIndex: this.biomeIndex + 1, carryState: this.pState });
+      this.scene.restart({ biomeIndex: this.biomeIndex + 1, carryState: this.pState, hardcore: this.hardcore });
     }
   }
 
@@ -896,7 +891,6 @@ class GameScene extends Phaser.Scene {
     this.spawnFloatingText(this.player.x, this.player.y - 42, `МУТАЦИЯ: ${mut.name}`, '#e4d9ec');
   }
 
-  // ---- EXPANDED MULTI-FRAME HERO ANIMATION CONTROLLER ----
   _updateHeroAnimation(dtMs) {
     if (this.hurtAnimTimer > 0) {
       this.player.setTexture('hero_hurt');
@@ -957,12 +951,7 @@ class GameScene extends Phaser.Scene {
       .setDepth(13)
       .setAlpha(0.42)
       .setTint(0x9c8a7e);
-    this.tweens.add({
-      targets: ghost,
-      alpha: 0,
-      duration: 180,
-      onComplete: () => ghost.destroy()
-    });
+    this.tweens.add({ targets: ghost, alpha: 0, duration: 180, onComplete: () => ghost.destroy() });
   }
 
   _updateScarf() {
@@ -1097,12 +1086,21 @@ window.addEventListener('load', () => {
   const game = new Phaser.Game(config);
 
   window.DP_UI.init(
-    () => window.DP_SCENE && window.DP_SCENE.startGame(),
+    (hardcore) => {
+      const sc = game.scene.getScene('GameScene');
+      if (sc) sc.startGame(hardcore);
+    },
     () => {},
     () => {
       window.DP_AUDIO.stopMusic();
-      game.scene.getScene('GameScene').scene.restart({ biomeIndex: 1, carryState: null });
+      const sc = game.scene.getScene('GameScene');
+      if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: sc.hardcore });
     },
-    (mut) => window.DP_SCENE && window.DP_SCENE.applySelectedMutation(mut)
+    (mut) => window.DP_SCENE && window.DP_SCENE.applySelectedMutation(mut),
+    () => {
+      window.DP_AUDIO.stopMusic();
+      const sc = game.scene.getScene('GameScene');
+      if (sc) sc.scene.restart({ biomeIndex: 1, carryState: null, hardcore: false });
+    }
   );
 });
