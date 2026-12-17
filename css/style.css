@@ -12,7 +12,7 @@ html, body {
   height: 100dvh;
   height: 100vh;
   overflow: hidden;
-  background: #1c121b;
+  background: #241320;
   color: #e6dfd5;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   touch-action: none;
@@ -183,7 +183,7 @@ html, body {
 }
 
 /* =========================================================
-   IN-GAME HUD (Dead Cells flat dark layout, zero neon)
+   IN-GAME HUD (Dead Cells High Peak Castle flat layout)
    ========================================================= */
 #hud-overlay {
   position: fixed;
@@ -196,8 +196,8 @@ html, body {
 
 #hud-top-left {
   position: fixed;
-  top: 10px;
-  left: 10px;
+  top: 8px;
+  left: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -207,14 +207,15 @@ html, body {
 #top-bar-row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 7px;
 }
 
 .dc-menu-btn {
-  width: 30px;
-  height: 30px;
-  background: rgba(22, 18, 28, 0.86);
-  border: 2px solid #595566;
+  width: 28px;
+  height: 28px;
+  background: rgba(26, 22, 34, 0.88);
+  border: 2px solid #595568;
+  box-shadow: inset 0 0 0 1px #16121c;
   border-radius: 2px;
   color: #dcd6cc;
   display: flex;
@@ -232,11 +233,11 @@ html, body {
 
 #hp-bar-wrap {
   position: relative;
-  width: min(290px, 44vw);
+  width: min(330px, 50vw);
   height: 15px;
-  background: #141118;
-  border: 2px solid #2b2733;
-  box-shadow: inset 0 0 0 1px #4f4a5c;
+  background: #17121c;
+  border: 2px solid #2b2633;
+  box-shadow: inset 0 0 0 1px #524c5e;
   overflow: hidden;
 }
 
@@ -256,8 +257,8 @@ html, body {
   top: 0;
   bottom: 0;
   width: 100%;
-  background: #2f9e44;
-  border-right: 1px solid #51cf66;
+  background: linear-gradient(180deg, #3bbf57 0%, #268c3c 100%);
+  border-right: 1px solid #69db7c;
   transition: width 0.08s linear;
 }
 
@@ -271,6 +272,7 @@ html, body {
   justify-content: center;
   font-size: 11px;
   font-weight: 800;
+  letter-spacing: 0.4px;
   color: #f8f5ef;
   text-shadow: 1px 1px 0 #111;
 }
@@ -289,7 +291,7 @@ html, body {
   align-items: center;
   justify-content: center;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 900;
   color: #f4efe6;
   border: 1px solid #18141c;
   text-shadow: 1px 1px 0 #111;
@@ -302,35 +304,39 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
-  color: #efe9de;
+  color: #f2ece2;
   text-shadow: 1px 1px 0 #141016;
-  margin-left: 4px;
+  margin-left: 5px;
 }
 
-.res-dot {
-  width: 10px;
-  height: 10px;
+.res-icon {
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   display: inline-block;
   border: 1px solid #141016;
 }
-.cell-dot { background: #64b5f6; }
-.gold-dot { background: #e09f24; }
+.cell-icon {
+  background: radial-gradient(circle at 35% 35%, #c5ecff, #3b9ee8 70%);
+}
+.gold-icon {
+  background: radial-gradient(circle at 35% 35%, #ffe680, #d98a16 75%);
+}
 
-/* Square Classic Flask Slot */
+/* Classic Left Square Flask Slot */
 .dc-flask-btn {
   position: relative;
-  width: 44px;
-  height: 44px;
-  margin-left: 12px;
-  margin-top: 4px;
+  width: 42px;
+  height: 42px;
+  margin-left: 16px;
+  margin-top: 6px;
 }
 
 .slot-badge {
   position: absolute;
-  bottom: 2px;
+  bottom: 1px;
   right: 4px;
   font-size: 11px;
   font-weight: 900;
@@ -357,7 +363,7 @@ html, body {
 /* BOSS HUD */
 #boss-hud {
   position: fixed;
-  top: 10px;
+  top: 30px;
   left: 50%;
   transform: translateX(-50%);
   width: min(300px, 38vw);
@@ -389,10 +395,10 @@ html, body {
   transition: width 0.1s linear;
 }
 
-/* TOP RIGHT: Minimap + Timer */
+/* TOP RIGHT: 2D Metroidvania Minimap + Timer */
 #hud-top-right {
   position: fixed;
-  top: 10px;
+  top: 8px;
   right: 10px;
   pointer-events: none;
 }
@@ -405,33 +411,33 @@ html, body {
 }
 
 #minimap-canvas {
-  width: 116px;
-  height: 66px;
-  background: rgba(14, 10, 16, 0.82);
-  border: 1px solid #3c3445;
+  width: 128px;
+  height: 76px;
+  background: rgba(16, 10, 18, 0.78);
+  border: 1px solid #3c3042;
 }
 
 #minimap-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 #run-timer {
   font-size: 11px;
   font-weight: 800;
-  color: #d6cec4;
+  color: #ded6cc;
   text-shadow: 1px 1px 0 #0e0a0f;
   font-variant-numeric: tabular-nums;
 }
 
 .dc-mini-btn {
-  width: 24px;
-  height: 22px;
+  width: 22px;
+  height: 20px;
   background: rgba(24, 20, 28, 0.82);
   border: 1px solid #524b5c;
   color: #e2dad0;
-  font-size: 12px;
+  font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -456,24 +462,24 @@ html, body {
   pointer-events: none;
 }
 
-/* BOTTOM LEFT: Flat Neutral Translucent Joystick */
+/* BOTTOM LEFT: Flat Neutral Translucent Joystick with Cross Knob (matching screenshot) */
 #stick-zone {
   position: fixed;
-  bottom: 22px;
-  left: 34px;
-  width: 108px;
-  height: 108px;
+  bottom: 24px;
+  left: 88px;
+  width: 96px;
+  height: 96px;
   pointer-events: auto;
   touch-action: none;
 }
 
 #stick-base {
   position: relative;
-  width: 108px;
-  height: 108px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
-  background: rgba(20, 18, 24, 0.45);
-  border: 1px solid rgba(220, 215, 205, 0.22);
+  background: rgba(26, 22, 32, 0.44);
+  border: 1px solid rgba(220, 215, 205, 0.18);
 }
 
 #stick-knob {
@@ -485,15 +491,26 @@ html, body {
   margin-left: -16px;
   margin-top: -16px;
   border-radius: 50%;
-  background: rgba(235, 230, 222, 0.82);
-  border: 2px solid rgba(35, 30, 40, 0.72);
+  background: rgba(238, 232, 224, 0.85);
+  border: 2px solid rgba(40, 35, 45, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
 }
 
-/* BOTTOM RIGHT: Dead Cells Mobile Square Action Tiles */
+.knob-cross {
+  font-size: 14px;
+  font-weight: 900;
+  color: rgba(80, 72, 88, 0.8);
+  line-height: 1;
+}
+
+/* BOTTOM RIGHT: Dead Cells Mobile Square Action Tiles (exact screenshot cluster) */
 .dc-slot {
-  background: rgba(20, 17, 26, 0.78);
-  border: 2px solid #595366;
+  background: rgba(24, 20, 32, 0.78);
+  border: 2px solid #635c73;
+  box-shadow: inset 0 0 0 1px #140f1a;
   border-radius: 2px;
   color: #f0eae0;
   display: flex;
@@ -514,8 +531,8 @@ html, body {
 
 .dc-tile {
   position: fixed;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
 }
 
 .slot-corner {
@@ -528,9 +545,21 @@ html, body {
   text-shadow: 1px 1px 0 #000;
 }
 
-.dc-border-red { border-color: #9e3838; }
-.dc-border-green { border-color: #3b7d4a; }
-.dc-border-purple { border-color: #6b4b8a; }
+/* Dual-stat & single-stat borders matching Dead Cells mobile */
+.dc-split-red-green {
+  border-top-color: #a63737;
+  border-left-color: #a63737;
+  border-right-color: #3b824d;
+  border-bottom-color: #3b824d;
+}
+.dc-split-purple-green {
+  border-top-color: #784c9c;
+  border-left-color: #784c9c;
+  border-right-color: #3b824d;
+  border-bottom-color: #3b824d;
+}
+.dc-border-red { border-color: #a63737; }
+.dc-border-purple { border-color: #784c9c; }
 
 .cd-overlay {
   position: absolute;
@@ -541,28 +570,27 @@ html, body {
   pointer-events: none;
 }
 
-/* Exact Dead Cells mobile right-side cluster (works cleanly even on short landscape phone screens!) */
-/* Far right column */
+/* Far right column: Interact (top), Roll (mid), Jump (bottom) */
 #btn-jump {
-  right: 16px;
-  bottom: 14px;
-  width: 50px;
-  height: 50px;
+  right: 26px;
+  bottom: 18px;
+  width: 48px;
+  height: 48px;
 }
 
 #btn-roll {
-  right: 16px;
-  bottom: 80px;
-  width: 50px;
-  height: 50px;
+  right: 20px;
+  bottom: 84px;
+  width: 48px;
+  height: 48px;
 }
 
 #btn-interact {
-  right: 16px;
-  bottom: 146px;
-  width: 46px;
-  height: 46px;
-  opacity: 0.55;
+  right: 20px;
+  bottom: 150px;
+  width: 44px;
+  height: 44px;
+  opacity: 0.6;
 }
 
 #btn-interact.highlight-interact {
@@ -571,26 +599,33 @@ html, body {
   background: rgba(74, 52, 22, 0.9);
 }
 
-/* Inner cluster (2 staggered rows left of Jump/Roll, strictly >= 16px gap) */
-#btn-attack {
-  right: 86px;
-  bottom: 80px;
-  width: 50px;
-  height: 50px;
-}
-
+/* Inner 2x2 grid (exact screenshot positions, >= 16px gaps) */
 #btn-offhand {
-  right: 154px;
-  bottom: 80px;
-  width: 48px;
-  height: 48px;
+  right: 92px;
+  bottom: 86px;
+  width: 44px;
+  height: 44px;
 }
 
-#btn-skill {
-  right: 118px;
-  bottom: 14px;
-  width: 48px;
-  height: 48px;
+#btn-attack {
+  right: 154px;
+  bottom: 86px;
+  width: 46px;
+  height: 46px;
+}
+
+#btn-skill2 {
+  right: 108px;
+  bottom: 20px;
+  width: 44px;
+  height: 44px;
+}
+
+#btn-skill1 {
+  right: 170px;
+  bottom: 20px;
+  width: 44px;
+  height: 44px;
 }
 
 /* MODALS */
