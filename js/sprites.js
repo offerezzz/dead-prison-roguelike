@@ -1,4 +1,4 @@
-// DEAD PRISON — Pixel-Art Props, Weapons, Bow, Summoning Altar & Fallback Sprites (v2.3)
+// DEAD PRISON — Pixel-Art Props, Weapons, Bow, Summoning Altar & Fallback Sprites (v2.5)
 
 window.DP_SPRITES = {
   generateAll(scene) {
@@ -102,9 +102,7 @@ window.DP_SPRITES = {
     });
   },
 
-  // Dedicated high-detail pixel-art textures for ALL Weapons, Bow, Shields, Skills & Items!
   _buildItemSprites() {
-    // 1. Rusty Sword (28x28)
     this._makeCanvas('item_rusty_sword', 28, 28, 1, (px) => {
       for (let i = 0; i < 15; i++) {
         px(22 - i, 4 + i, '#0a0710', 4, 4);
@@ -115,7 +113,6 @@ window.DP_SPRITES = {
       px(5, 20, '#0a0710', 4, 4); px(6, 21, '#6e3d20', 2, 2);
     });
 
-    // 2. Twin Assassin Daggers (28x28)
     this._makeCanvas('item_twin_daggers', 28, 28, 1, (px) => {
       for (let i = 0; i < 10; i++) {
         px(16 - i, 4 + i, '#0a0710', 3, 3); px(17 - i, 5 + i, '#d8e8f5', 1, 1);
@@ -124,7 +121,6 @@ window.DP_SPRITES = {
       px(5, 14, '#c9931c', 3, 3); px(11, 20, '#c9931c', 3, 3);
     });
 
-    // 3. Heavy Broadsword (30x30)
     this._makeCanvas('item_heavy_broadsword', 30, 30, 1, (px) => {
       for (let i = 0; i < 16; i++) {
         px(23 - i, 3 + i, '#0a0710', 6, 6);
@@ -135,7 +131,6 @@ window.DP_SPRITES = {
       px(4, 22, '#0a0710', 5, 5); px(5, 23, '#781422', 3, 3);
     });
 
-    // 4. Iron Shield (26x28)
     this._makeCanvas('item_iron_shield', 26, 28, 1, (px) => {
       px(4, 3, '#0a0710', 18, 18); px(6, 21, '#0a0710', 14, 4); px(9, 25, '#0a0710', 8, 2);
       px(6, 5, '#46546b', 14, 15); px(8, 20, '#46546b', 10, 4);
@@ -143,51 +138,33 @@ window.DP_SPRITES = {
       px(12, 6, '#d9a441', 2, 16); px(7, 11, '#d9a441', 12, 2);
     });
 
-    // 5. Spiked Shield (26x28)
     this._makeCanvas('item_spiked_shield', 26, 28, 1, (px) => {
       px(4, 3, '#0a0710', 18, 19); px(6, 22, '#0a0710', 14, 4);
       px(6, 5, '#592330', 14, 16); px(8, 21, '#592330', 10, 4);
       px(7, 6, '#96384c', 6, 13);
-      // Steel spikes around rim
       px(11, 10, '#e6eef7', 4, 4); px(12, 11, '#ffffff', 2, 2);
       px(2, 9, '#e6eef7', 3, 2); px(21, 9, '#e6eef7', 3, 2);
       px(2, 16, '#e6eef7', 3, 2); px(21, 16, '#e6eef7', 3, 2);
     });
 
-    // 6. Hunting Bow (28x32) — used BOTH for loot drop AND held by Hero when shooting!
     this._makeCanvas('item_hunting_bow', 28, 32, 1, (px) => {
-      // Curved wooden bow limbs
       px(11, 2, '#0a0710', 6, 4); px(12, 3, '#a66230', 4, 2);
       px(15, 5, '#0a0710', 5, 5); px(16, 6, '#c47b43', 3, 3);
       px(18, 9, '#0a0710', 5, 14); px(19, 10, '#a66230', 3, 12);
-      px(19, 14, '#e0b060', 3, 4); // grip wrap
+      px(19, 14, '#e0b060', 3, 4);
       px(15, 22, '#0a0710', 5, 5); px(16, 23, '#c47b43', 3, 3);
       px(11, 26, '#0a0710', 6, 4); px(12, 27, '#a66230', 4, 2);
-      // Taut bowstring
       px(12, 5, '#e8eef7', 1, 22);
-      // Nocked arrow
-      px(8, 15, '#0a0710', 18, 3);
-      px(9, 16, '#b87a48', 13, 1);
-      px(22, 14, '#e6f4ff', 4, 5);
-      px(8, 14, '#d63649', 3, 5);
+      px(8, 15, '#0a0710', 18, 3); px(9, 16, '#b87a48', 13, 1);
+      px(22, 14, '#e6f4ff', 4, 5); px(8, 14, '#d63649', 3, 5);
     });
 
-    // 7. Dark Souls Summoning Altar (44x56, fallback if Obelisk PNG unavailable)
     this._makeCanvas('summon_altar', 44, 56, 1, (px) => {
-      // Cracked obsidian steps
       px(2, 46, '#0a0710', 40, 10); px(4, 48, '#2b2433', 36, 7); px(5, 48, '#544663', 34, 2);
-      // Tall monolith obelisk
-      px(11, 10, '#0a0710', 22, 37);
-      px(14, 4, '#0a0710', 16, 8);
-      px(13, 12, '#1e1826', 18, 34);
-      px(15, 6, '#362c42', 14, 38);
-      px(16, 8, '#524463', 5, 34);
-      // Crimson glowing Dark Souls summon sigil
-      px(20, 14, '#ff2e4c', 4, 18);
-      px(16, 20, '#ff2e4c', 12, 3);
-      px(21, 16, '#ffccd5', 2, 14);
-      // Floating ember crown
-      px(18, 0, '#ff6b6b', 8, 3);
+      px(11, 10, '#0a0710', 22, 37); px(14, 4, '#0a0710', 16, 8);
+      px(13, 12, '#1e1826', 18, 34); px(15, 6, '#362c42', 14, 38);
+      px(20, 14, '#ff2e4c', 4, 18); px(16, 20, '#ff2e4c', 12, 3);
+      px(21, 16, '#ffccd5', 2, 14); px(18, 0, '#ff6b6b', 8, 3);
     });
   },
 
@@ -331,7 +308,7 @@ window.DP_SPRITES = {
   },
 
   _buildHero() {
-    // Unified 84x52 fallback hero frames (overwritten by Hooded Hero in assets.js)
+    // Unified 128x88 fallback hero frames (matches assets.js)
     const keys = [
       'hero_idle_0', 'hero_idle_1', 'hero_idle_2', 'hero_idle_3',
       'hero_run_0', 'hero_run_1', 'hero_run_2', 'hero_run_3', 'hero_run_4', 'hero_run_5',
@@ -341,10 +318,10 @@ window.DP_SPRITES = {
       'hero_attack3_0', 'hero_attack3_1', 'hero_parry', 'hero_heal_0', 'hero_heal_1', 'hero_hurt'
     ];
     keys.forEach((k) => {
-      this._makeCanvas(k, 84, 52, 1, (px) => {
-        px(35, 12, '#1d2d44', 14, 38);
-        px(37, 14, '#3e5c76', 10, 14);
-        px(39, 18, '#ffd43b', 4, 2);
+      this._makeCanvas(k, 128, 88, 1, (px) => {
+        px(57, 48, '#1d2d44', 14, 40);
+        px(59, 50, '#3e5c76', 10, 14);
+        px(61, 54, '#ffd43b', 4, 2);
       });
     });
   },
@@ -353,24 +330,23 @@ window.DP_SPRITES = {
     const types = ['zombie', 'archer', 'knight', 'gargoyle', 'executioner', 'goblin', 'rat', 'barbarian', 'paladin'];
     types.forEach((t) => {
       for (let f = 0; f < 4; f++) {
-        this._makeCanvas(`enemy_${t}_${f}`, 46, 46, 1, (px) => {
-          px(14, 10, '#2a2233', 18, 34);
-          px(17, 14, '#e04352', 4, 3);
+        this._makeCanvas(`enemy_${t}_${f}`, 52, 48, 1, (px) => {
+          px(17, 12, '#2a2233', 18, 36);
+          px(20, 16, '#e04352', 4, 3);
         });
       }
-      this._makeCanvas(`enemy_${t}_atk`, 46, 46, 1, (px) => {
-        px(10, 10, '#4a2233', 24, 34);
+      this._makeCanvas(`enemy_${t}_atk`, 52, 48, 1, (px) => {
+        px(13, 12, '#4a2233', 24, 36);
       });
     });
   },
 
   _buildBosses() {
-    // Terrifying Dark Souls 2D Boss Fallbacks (112x96 — overwritten by Old_Guardian, Old_Golem & NightBorne in assets.js)
     ['boss_warden', 'boss_alchemist', 'boss_timekeeper'].forEach((b) => {
       ['idle_0', 'idle_1', 'windup', 'attack'].forEach((s) => {
         this._makeCanvas(`${b}_${s}`, 112, 96, 1, (px) => {
-          px(34, 14, '#0a0710', 44, 80);
-          px(38, 18, '#2b1826', 36, 72);
+          px(34, 14, '#0a0710', 44, 82);
+          px(38, 18, '#2b1826', 36, 74);
           px(48, 28, '#ff2e4c', 16, 4);
         });
       });

@@ -1,6 +1,5 @@
-// DEAD PRISON — Smart Orientation-Aware Pixel-Art Asset Loader (v2.4)
-// Automatically detects VERTICAL strips (Old_Guardian, Old_Golem) and HORIZONTAL strips (all 9 mobs, Obelisk, Torch)
-// Uses alpha-band projection so every single frame is cleanly isolated, full-size, and grounded!
+// DEAD PRISON — Smart Orientation-Aware Pixel-Art Asset Loader (v2.5)
+// Locks Hero scale & canvas alignment across ALL frames (128x88) so the hero NEVER shrinks on attack!
 
 window.DP_ASSETS = {
   CDN_GOTHIC: 'https://cdn.jsdelivr.net/gh/donatodesia/Gothicvania@main/public/assets',
@@ -44,14 +43,12 @@ window.DP_ASSETS = {
       ['ext_paladin_run', `${G}/characters/paladin/paladin-run.png`],
       ['ext_paladin_atk', `${G}/characters/paladin/paladin-attack.png`],
 
-      // 3 DARK SOULS 2D BOSSES (Old_Guardian & Old_Golem are VERTICAL strips; NightBorne is 80x80 grid!)
       ['ext_boss1_idle', `${NI}/Old_Guardian/Old_Guardian_idle.png`],
       ['ext_boss1_atk', `${NI}/Old_Guardian/Old_Guardian_attack_1.png`],
       ['ext_boss2_idle', `${NI}/Old_Golem/Old_Golem_idle.png`],
       ['ext_boss2_atk', `${NI}/Old_Golem/Old_Golem_attack.png`],
       ['ext_boss3_sheet', `${NI}/NightBorne/NightBorne.png`],
 
-      // Summoning Obelisk & Animated Wall Torch
       ['ext_obelisk', `${NI}/Obelisk/Obelisk.png`],
       ['ext_torch_sheet', `${G}/Cold%20Corridors%20Files/Assets/Torch/torch-sheet.png`]
     ];
@@ -93,7 +90,6 @@ window.DP_ASSETS = {
     }
   },
 
-  // Finds contiguous non-empty frame bands along Y (vertical strip) or X (horizontal strip)
   _detectStripFrames(img) {
     const w = img.width;
     const h = img.height;
@@ -106,7 +102,6 @@ window.DP_ASSETS = {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, 0, 0);
 
-    // Fast exact square-grid check first
     if (!isVertical && w >= h && w % h === 0) {
       const count = w / h;
       const frames = [];
@@ -120,7 +115,6 @@ window.DP_ASSETS = {
       return frames;
     }
 
-    // Alpha projection band detection for non-square vertical or horizontal strips!
     try {
       const data = ctx.getImageData(0, 0, w, h).data;
       const len = isVertical ? h : w;
@@ -138,10 +132,8 @@ window.DP_ASSETS = {
         }
       }
 
-      // Group contiguous non-empty lines, bridging tiny internal gaps (<= 3px)
       const bands = [];
-      let start = -1;
-      let gap = 0;
+      let start = -1, gap = 0;
       for (let a = 0; a < len; a++) {
         if (hasInk[a]) {
           if (start === -1) start = a;
@@ -157,7 +149,6 @@ window.DP_ASSETS = {
       }
       if (start !== -1) bands.push([start, len - 1 - gap]);
 
-      // Filter out tiny stray noise speckles (< 8px)
       const valid = bands.filter(([s, e]) => (e - s + 1) >= 8);
       if (valid.length >= 2) {
         return valid.map(([s, e]) => (
@@ -168,7 +159,6 @@ window.DP_ASSETS = {
       }
     } catch (_) {}
 
-    // Fallback: uniform split along longer axis
     const count = isVertical ? Math.max(1, Math.round(h / w)) : Math.max(1, Math.round(w / h));
     const frames = [];
     for (let i = 0; i < count; i++) {
@@ -222,7 +212,43 @@ window.DP_ASSETS = {
     return scale;
   },
 
-  // Orientation-aware strip slicer (handles BOTH vertical and horizontal spritesheets!)
+  // Draws a Hero frame with LOCKED scale & locked feet baseline (NEVER shrinks on wide/tall sword attacks!)
+  _blitHeroUniform(scene, srcKey, targetKey, targetW, targetH, ref) {
+    if (!scene.textures.exists(srcKey)) return;
+    const srcImg = scene.textures.get(srcKey).getSourceImage();
+    if (!srcImg || !srcImg.width || !srcImg.height) return;
+
+    if (scene.textures.exists(targetKey)) scene.textures.remove(targetKey);
+    const outTex = scene.textures.createCanvas(targetKey, targetW, targetH);
+    const octx = outTex.getContext();
+    octx.imageSmoothingEnabled = false;
+
+    const scale = ref.scale;
+    if (srcImg.width === ref.srcW && srcImg.height === ref.srcH) {
+      // Exact same Aseprite frame canvas -> draw at identical scale & exact anchor! Zero shrink, zero jitter!
+      const dw = Math.round(srcImg.width * scale);
+      const dh = Math.round(srcImg.height * scale);
+      const dx = Math.floor((targetW - dw) / 2);
+      const dy = targetH - Math.round(ref.feetY * scale);
+      octx.drawImage(srcImg, 0, 0, srcImg.width, srcImg.height, dx, dy, dw, dh);
+    } else {
+      // Different source dimensions -> keep exact scale, bottom-align feet!
+      const tmp = document.createElement('canvas');
+      tmp.width = srcImg.width;
+      tmp.height = srcImg.height;
+      const tctx = tmp.getContext('2d', { willReadFrequently: true });
+      tctx.imageSmoothingEnabled = false;
+      tctx.drawImage(srcImg, 0, 0);
+      const b = this._findContentBounds(tctx, srcImg.width, srcImg.height) || { x: 0, y: 0, w: srcImg.width, h: srcImg.height };
+      const dw = Math.round(b.w * scale);
+      const dh = Math.round(b.h * scale);
+      const dx = Math.floor((targetW - dw) / 2);
+      const dy = targetH - dh;
+      octx.drawImage(tmp, b.x, b.y, b.w, b.h, dx, dy, dw, dh);
+    }
+    outTex.refresh();
+  },
+
   _sliceStrip(scene, srcKey, targetKeys, targetW, targetH, flipSrc = false, fixedScale = null, isAttackPeak = false) {
     if (!scene.textures.exists(srcKey)) return null;
     const srcImg = scene.textures.get(srcKey).getSourceImage();
@@ -235,7 +261,6 @@ window.DP_ASSETS = {
     targetKeys.forEach((tk, idx) => {
       let fIdx;
       if (isAttackPeak && targetKeys.length === 1) {
-        // Pick mid-swing peak frame instead of idle-like frame 0
         fIdx = Math.min(frames.length - 1, Math.floor(frames.length * 0.55));
       } else {
         fIdx = Math.min(frames.length - 1, Math.floor((idx / targetKeys.length) * frames.length));
@@ -339,29 +364,47 @@ window.DP_ASSETS = {
   },
 
   applyToTextures(scene) {
-    // 1. HERO: Uniform 84x52 canvas with fixedHeroScale (zero shrinking on attack!)
-    const HW = 84, HH = 52;
-    const heroScale = this._blitFitted(scene, 'ext_hero_idle_0', 'hero_idle_0', HW, HH, 0, 0, null, null, false, null) || 1.2;
-    const fixedHeroScale = Math.min(heroScale, 1.35);
-    this._blitFitted(scene, 'ext_hero_idle_0', 'hero_idle_0', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    for (let i = 1; i < 4; i++) this._blitFitted(scene, `ext_hero_idle_${i}`, `hero_idle_${i}`, HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    for (let i = 0; i < 6; i++) this._blitFitted(scene, `ext_hero_run_${i}`, `hero_run_${i}`, HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    for (let i = 0; i < 2; i++) this._blitFitted(scene, `ext_hero_jump_${i}`, `hero_jump_${i}`, HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    for (let i = 0; i < 2; i++) this._blitFitted(scene, `ext_hero_fall_${i}`, `hero_fall_${i}`, HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    for (let i = 0; i < 4; i++) this._blitFitted(scene, `ext_hero_roll_${i}`, `hero_roll_${i}`, HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_atk_0', 'hero_attack1_0', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_atk_1', 'hero_attack1_1', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_atk_2', 'hero_attack2_0', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_atk_3', 'hero_attack2_1', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_atk_3', 'hero_attack3_0', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_atk_4', 'hero_attack3_1', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_hurt', 'hero_hurt', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_idle_0', 'hero_parry', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_idle_1', 'hero_land', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_idle_2', 'hero_heal_0', HW, HH, 0, 0, null, null, false, fixedHeroScale);
-    this._blitFitted(scene, 'ext_hero_idle_3', 'hero_heal_1', HW, HH, 0, 0, null, null, false, fixedHeroScale);
+    // 1. HERO: Large 128x88 uniform canvas, measuring exact standing height from idle_0
+    // All animations (idle, run, jump, roll, attack1-3) use the EXACT SAME pixel scale (42px standing height)!
+    const HW = 128, HH = 88;
+    if (scene.textures.exists('ext_hero_idle_0')) {
+      const idleImg = scene.textures.get('ext_hero_idle_0').getSourceImage();
+      if (idleImg && idleImg.width && idleImg.height) {
+        const tmp = document.createElement('canvas');
+        tmp.width = idleImg.width;
+        tmp.height = idleImg.height;
+        const tctx = tmp.getContext('2d', { willReadFrequently: true });
+        tctx.imageSmoothingEnabled = false;
+        tctx.drawImage(idleImg, 0, 0);
+        const ib = this._findContentBounds(tctx, idleImg.width, idleImg.height) || { x: 0, y: 0, w: idleImg.width, h: idleImg.height };
 
-    // 2. All 9 Gothicvania Mobs (consistent canvas dimensions between run & attack!)
+        const heroRef = {
+          scale: 42 / Math.max(1, ib.h),
+          srcW: idleImg.width,
+          srcH: idleImg.height,
+          feetY: ib.y + ib.h
+        };
+
+        for (let i = 0; i < 4; i++) this._blitHeroUniform(scene, `ext_hero_idle_${i}`, `hero_idle_${i}`, HW, HH, heroRef);
+        for (let i = 0; i < 6; i++) this._blitHeroUniform(scene, `ext_hero_run_${i}`, `hero_run_${i}`, HW, HH, heroRef);
+        for (let i = 0; i < 2; i++) this._blitHeroUniform(scene, `ext_hero_jump_${i}`, `hero_jump_${i}`, HW, HH, heroRef);
+        for (let i = 0; i < 2; i++) this._blitHeroUniform(scene, `ext_hero_fall_${i}`, `hero_fall_${i}`, HW, HH, heroRef);
+        for (let i = 0; i < 4; i++) this._blitHeroUniform(scene, `ext_hero_roll_${i}`, `hero_roll_${i}`, HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_atk_0', 'hero_attack1_0', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_atk_1', 'hero_attack1_1', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_atk_2', 'hero_attack2_0', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_atk_3', 'hero_attack2_1', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_atk_3', 'hero_attack3_0', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_atk_4', 'hero_attack3_1', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_hurt', 'hero_hurt', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_idle_0', 'hero_parry', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_idle_1', 'hero_land', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_idle_2', 'hero_heal_0', HW, HH, heroRef);
+        this._blitHeroUniform(scene, 'ext_hero_idle_3', 'hero_heal_1', HW, HH, heroRef);
+      }
+    }
+
+    // 2. All 9 Gothicvania Mobs
     const mobSpecs = [
       ['zombie', 52, 48], ['archer', 52, 48], ['knight', 58, 54],
       ['gargoyle', 48, 38], ['executioner', 58, 54], ['goblin', 48, 44],
@@ -373,7 +416,7 @@ window.DP_ASSETS = {
       this._sliceStrip(scene, `ext_${srcBase}_atk`, [`enemy_${m}_atk`], mw, mh, true, ms, true);
     });
 
-    // 3. 3 TERRIFYING DARK SOULS 2D BOSSES (now properly sliced as VERTICAL strips for Old_Guardian & Old_Golem!)
+    // 3. 3 Dark Souls 2D Bosses
     const BW = 112, BH = 96;
     const b1s = this._sliceStrip(scene, 'ext_boss1_idle', ['boss_warden_idle_0', 'boss_warden_idle_1'], BW, BH, true);
     this._sliceStrip(scene, 'ext_boss1_atk', ['boss_warden_windup', 'boss_warden_attack'], BW, BH, true, b1s);
@@ -381,7 +424,6 @@ window.DP_ASSETS = {
     const b2s = this._sliceStrip(scene, 'ext_boss2_idle', ['boss_alchemist_idle_0', 'boss_alchemist_idle_1'], BW, BH, true);
     this._sliceStrip(scene, 'ext_boss2_atk', ['boss_alchemist_windup', 'boss_alchemist_attack'], BW, BH, true, b2s);
 
-    // Boss 3: NightBorne (80x80 grid: row 0 = idle, row 2 = attack)
     if (scene.textures.exists('ext_boss3_sheet')) {
       const nbImg = scene.textures.get('ext_boss3_sheet').getSourceImage();
       if (nbImg && nbImg.width >= 640 && nbImg.height >= 240) {
