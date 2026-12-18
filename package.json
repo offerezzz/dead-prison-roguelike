@@ -1,0 +1,17 @@
+{
+  "name": "dead-prison-roguelike",
+  "version": "2.6.0",
+  "description": "DEAD PRISON — Hardcore 2D Side-Scroller Action-Platformer Roguelike built with Phaser 3.80+",
+  "private": true,
+  "scripts": {
+    "prepare-www": "rm -rf www && mkdir -p www && cp -r index.html css js www/",
+    "cap:sync": "npm run prepare-www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2"
+  }
+}

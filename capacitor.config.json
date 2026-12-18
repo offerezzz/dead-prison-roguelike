@@ -1,0 +1,10 @@
+{
+  "appId": "com.offerezzz.deadprison",
+  "appName": "Dead Prison",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0a1f2e"
+  }
+}

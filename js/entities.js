@@ -1,4 +1,4 @@
-// DEAD PRISON — 9 Unique Mobs & 3 Bosses with Crash-Safe Body Guards
+// DEAD PRISON — 9 Unique Mobs & 3 Bosses with Natural Spacing & Reach (v2.6)
 
 class EnemyEntity {
   constructor(scene, x, y, type, biomeScale = 1) {
@@ -122,6 +122,8 @@ class EnemyEntity {
 
     const dx = player.x - sx;
     const dy = player.y - sy;
+    const absDx = Math.abs(dx);
+    const absDy = Math.abs(dy);
     const dist = Math.hypot(dx, dy);
 
     if (this.isBoss && !this.scene.bossFightActive) {
@@ -157,7 +159,7 @@ class EnemyEntity {
       this.facing = this.patrolDir;
       this.sprite.setFlipX(this.facing > 0);
 
-      if (dist < this.cfg.detectRange && Math.abs(dy) < 165) {
+      if (dist < this.cfg.detectRange && absDy < 165) {
         this.state = 'ALERT';
       }
     } else if (this.state === 'ALERT') {
@@ -170,6 +172,9 @@ class EnemyEntity {
         return;
       }
 
+      // Maintain comfortable striking distance instead of crowding right on top of the player!
+      const stopDist = this.cfg.ranged ? this.cfg.range * 0.85 : Math.max(46, this.cfg.range * 0.82);
+
       if (this.rootTimer > 0) {
         this.sprite.setVelocityX(0);
         if (this.cfg.flying) this.sprite.setVelocityY(0);
@@ -177,15 +182,24 @@ class EnemyEntity {
         const hoverY = player.y - 54;
         const ang = Math.atan2(hoverY - sy, dx);
         this.sprite.setVelocity(Math.cos(ang) * this.speed, Math.sin(ang) * this.speed);
-      } else if (this.cfg.ranged && dist < 120) {
-        this.sprite.setVelocityX(-this.facing * this.speed * 0.75);
-      } else if (Math.abs(dx) > this.cfg.range * 0.85) {
+      } else if (this.cfg.ranged && absDx < 125) {
+        this.sprite.setVelocityX(-this.facing * this.speed * 0.78);
+      } else if (!this.cfg.ranged && absDx < 36) {
+        // Slightly step back if player rolled right into our torso
+        this.sprite.setVelocityX(-this.facing * this.speed * 0.45);
+      } else if (absDx > stopDist) {
         this.sprite.setVelocityX(this.facing * this.speed * speedMult);
       } else {
         this.sprite.setVelocityX(0);
       }
 
-      if (dist <= this.cfg.range && this.attackCooldown <= 0) {
+      // Check horizontal range & vertical alignment separately so slight Y offsets don't force hugging!
+      const maxVert = this.cfg.flying ? 150 : (this.isBoss ? 110 : 72);
+      const inStrikeRange = this.cfg.flying
+        ? (dist <= this.cfg.range)
+        : (absDx <= this.cfg.range && absDy <= maxVert);
+
+      if (inStrikeRange && this.attackCooldown <= 0) {
         this.state = 'WINDUP';
         this.stateTimer = window.DP_DATA.PHYSICS.TELEGRAPH_MS;
         this.sprite.setVelocityX(0);
@@ -229,16 +243,16 @@ class EnemyEntity {
       if (this.type === 'boss_warden') {
         if (pattern === 0) {
           this.stateTimer = 360;
-          this.sprite.setVelocityX(this.facing * 165);
-          this.scene.spawnEnemyStrike(this, sx + this.facing * 54, sy, 88, 72, this.damage);
+          this.sprite.setVelocityX(this.facing * 170);
+          this.scene.spawnEnemyStrike(this, sx + this.facing * 62, sy, 98, 74, this.damage);
         } else if (pattern === 1) {
           this.stateTimer = 430;
-          this.sprite.setVelocityX(this.facing * 340);
-          this.scene.spawnEnemyStrike(this, sx + this.facing * 44, sy, 76, 56, this.damage);
+          this.sprite.setVelocityX(this.facing * 350);
+          this.scene.spawnEnemyStrike(this, sx + this.facing * 52, sy, 86, 58, this.damage);
         } else {
           this.stateTimer = 360;
           this.sprite.setVelocityX(0);
-          this.scene.spawnEnemyProjectile(this, sx + this.facing * 36, sy + 10, this.facing * 330, 0, this.damage, 0xe8590c, 'arrow');
+          this.scene.spawnEnemyProjectile(this, sx + this.facing * 38, sy + 10, this.facing * 330, 0, this.damage, 0xe8590c, 'arrow');
         }
         window.DP_AUDIO.playSFX('slash3');
         return;
@@ -256,7 +270,7 @@ class EnemyEntity {
           this.sprite.setVelocity(this.facing * 230, -340);
           this.scene.time.delayedCall(260, () => {
             if (this._isReady()) {
-              this.scene.spawnEnemyStrike(this, this.sprite.x, this.sprite.y + 16, 118, 56, this.damage);
+              this.scene.spawnEnemyStrike(this, this.sprite.x, this.sprite.y + 16, 124, 58, this.damage);
               this.scene.cameras.main.shake(120, 0.006);
               window.DP_AUDIO.playSFX('explosion');
             }
@@ -279,16 +293,16 @@ class EnemyEntity {
           window.DP_AUDIO.playSFX('bow');
         } else if (pattern === 1) {
           this.stateTimer = 380;
-          const targetX = Phaser.Math.Clamp(player.x - this.facing * 58, this.scene.level.bossArenaStartX + 30, this.scene.level.worldWidth - 100);
+          const targetX = Phaser.Math.Clamp(player.x - this.facing * 64, this.scene.level.bossArenaStartX + 30, this.scene.level.worldWidth - 100);
           this.sprite.setPosition(targetX, player.y - 12);
           this.facing = player.x >= this.sprite.x ? 1 : -1;
           this.sprite.setFlipX(this.facing > 0);
-          this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 44, this.sprite.y, 82, 62, this.damage);
+          this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 48, this.sprite.y, 88, 64, this.damage);
           window.DP_AUDIO.playSFX('slash3');
         } else {
           this.stateTimer = 420;
           this.sprite.setVelocityX(this.facing * 410);
-          this.scene.spawnEnemyStrike(this, sx + this.facing * 48, sy, 86, 56, this.damage);
+          this.scene.spawnEnemyStrike(this, sx + this.facing * 52, sy, 90, 58, this.damage);
           window.DP_AUDIO.playSFX('slash2');
         }
         return;
@@ -300,13 +314,13 @@ class EnemyEntity {
     switch (this.type) {
       case 'zombie': {
         this.stateTimer = 420;
-        if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 155);
-        this.scene.spawnEnemyStrike(this, sx + this.facing * 26, sy, 48, 40, this.damage);
+        if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 165);
+        this.scene.spawnEnemyStrike(this, sx + this.facing * 36, sy, 58, 42, this.damage);
         window.DP_AUDIO.playSFX('slash1');
         this.scene.time.delayedCall(210, () => {
           if (this._isReady() && this.state === 'ATTACK') {
-            if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 140);
-            this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 30, this.sprite.y, 52, 42, this.damage);
+            if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 150);
+            this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 38, this.sprite.y, 62, 44, this.damage);
             window.DP_AUDIO.playSFX('slash2');
           }
         });
@@ -319,7 +333,7 @@ class EnemyEntity {
         const dy = player.y - sy;
         const len = Math.max(1, Math.hypot(dx, dy));
         this.scene.spawnEnemyProjectile(this, sx + this.facing * 18, sy - 4, (dx / len) * 295, (dy / len) * 295, this.damage, 0xf2ca52, 'arrow');
-        if (this.rootTimer <= 0 && Math.abs(dx) < 140) {
+        if (this.rootTimer <= 0 && Math.abs(dx) < 145) {
           this.sprite.setVelocity(-this.facing * 135, -140);
         }
         window.DP_AUDIO.playSFX('bow');
@@ -328,8 +342,8 @@ class EnemyEntity {
 
       case 'knight': {
         this.stateTimer = 360;
-        if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 185);
-        this.scene.spawnEnemyStrike(this, sx + this.facing * 34, sy, 68, 48, this.damage);
+        if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 190);
+        this.scene.spawnEnemyStrike(this, sx + this.facing * 44, sy, 76, 50, this.damage);
         window.DP_AUDIO.playSFX('slash3');
         break;
       }
@@ -338,7 +352,7 @@ class EnemyEntity {
         this.stateTimer = 440;
         const ang = Math.atan2(player.y - sy, player.x - sx);
         this.sprite.setVelocity(Math.cos(ang) * 270, Math.sin(ang) * 270);
-        this.scene.spawnEnemyStrike(this, sx + Math.cos(ang) * 28, sy + Math.sin(ang) * 28, 48, 44, this.damage);
+        this.scene.spawnEnemyStrike(this, sx + Math.cos(ang) * 32, sy + Math.sin(ang) * 32, 52, 46, this.damage);
         window.DP_AUDIO.playSFX('slash2');
         this.scene.time.delayedCall(240, () => {
           if (this._isReady() && this.state === 'ATTACK') {
@@ -350,12 +364,12 @@ class EnemyEntity {
 
       case 'executioner': {
         this.stateTimer = 500;
-        if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 110, -250);
+        if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 130, -250);
         this.scene.time.delayedCall(280, () => {
           if (this._isReady() && this.state === 'ATTACK') {
-            this.scene.spawnEnemyStrike(this, this.sprite.x, this.sprite.y + 8, 86, 44, this.damage);
-            this.scene.spawnEnemyProjectile(this, this.sprite.x - 20, this.sprite.y + 8, -210, 0, Math.round(this.damage * 0.65), 0x69db7c, 'toxic_orb');
-            this.scene.spawnEnemyProjectile(this, this.sprite.x + 20, this.sprite.y + 8, 210, 0, Math.round(this.damage * 0.65), 0x69db7c, 'toxic_orb');
+            this.scene.spawnEnemyStrike(this, this.sprite.x, this.sprite.y + 8, 96, 46, this.damage);
+            this.scene.spawnEnemyProjectile(this, this.sprite.x - 22, this.sprite.y + 8, -210, 0, Math.round(this.damage * 0.65), 0x69db7c, 'toxic_orb');
+            this.scene.spawnEnemyProjectile(this, this.sprite.x + 22, this.sprite.y + 8, 210, 0, Math.round(this.damage * 0.65), 0x69db7c, 'toxic_orb');
             this.scene.cameras.main.shake(90, 0.005);
             window.DP_AUDIO.playSFX('explosion');
           }
@@ -373,18 +387,18 @@ class EnemyEntity {
 
       case 'rat': {
         this.stateTimer = 360;
-        if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 295);
-        this.scene.spawnEnemyStrike(this, sx + this.facing * 22, sy + 4, 44, 24, this.damage);
+        if (this.rootTimer <= 0) this.sprite.setVelocityX(this.facing * 305);
+        this.scene.spawnEnemyStrike(this, sx + this.facing * 28, sy + 4, 52, 26, this.damage);
         window.DP_AUDIO.playSFX('roll');
         break;
       }
 
       case 'barbarian': {
         this.stateTimer = 460;
-        if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 210, -290);
+        if (this.rootTimer <= 0) this.sprite.setVelocity(this.facing * 220, -290);
         this.scene.time.delayedCall(190, () => {
           if (this._isReady() && this.state === 'ATTACK') {
-            this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 28, this.sprite.y, 70, 54, this.damage);
+            this.scene.spawnEnemyStrike(this, this.sprite.x + this.facing * 36, this.sprite.y, 76, 56, this.damage);
             window.DP_AUDIO.playSFX('slash3');
           }
         });
@@ -393,15 +407,15 @@ class EnemyEntity {
 
       case 'paladin': {
         this.stateTimer = 380;
-        this.scene.spawnEnemyStrike(this, sx + this.facing * 32, sy, 62, 48, this.damage);
-        this.scene.spawnEnemyProjectile(this, sx + this.facing * 28, sy + 6, this.facing * 285, 0, Math.round(this.damage * 0.8), 0xffe066, 'shuriken');
+        this.scene.spawnEnemyStrike(this, sx + this.facing * 42, sy, 70, 50, this.damage);
+        this.scene.spawnEnemyProjectile(this, sx + this.facing * 32, sy + 6, this.facing * 285, 0, Math.round(this.damage * 0.8), 0xffe066, 'shuriken');
         window.DP_AUDIO.playSFX('slash3');
         break;
       }
 
       default: {
         this.stateTimer = 300;
-        this.scene.spawnEnemyStrike(this, sx + this.facing * 28, sy, 52, 44, this.damage);
+        this.scene.spawnEnemyStrike(this, sx + this.facing * 34, sy, 58, 44, this.damage);
         window.DP_AUDIO.playSFX('slash1');
       }
     }

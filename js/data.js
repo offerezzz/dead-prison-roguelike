@@ -1,9 +1,10 @@
-// DEAD PRISON — Game Balance, 3 Biomes, 9 Unique Mobs, 3 Bosses, Arsenal & Mutations
+// DEAD PRISON — Game Balance, 3 Biomes, 9 Unique Mobs, 3 Bosses, Arsenal & Mutations (v2.6)
+// Increased melee mob attack ranges so enemies swing at natural weapon reach instead of hugging the player
 
 window.DP_DATA = {
   PHYSICS: {
     GRAVITY: 1060,
-    RUN_SPEED: 185,          // Slightly slower, weighty & controlled pacing
+    RUN_SPEED: 185,
     JUMP_1: -485,
     JUMP_2: -425,
     DROP_THROUGH_MS: 240,
@@ -162,8 +163,8 @@ window.DP_DATA = {
       hp: 55,
       speed: 58,
       damage: 14,
-      range: 52,
-      detectRange: 250,
+      range: 74,
+      detectRange: 260,
       gold: 12,
       cells: 2,
       shielded: false,
@@ -177,8 +178,8 @@ window.DP_DATA = {
       hp: 45,
       speed: 56,
       damage: 14,
-      range: 260,
-      detectRange: 330,
+      range: 270,
+      detectRange: 340,
       gold: 15,
       cells: 3,
       shielded: false,
@@ -192,8 +193,8 @@ window.DP_DATA = {
       hp: 110,
       speed: 52,
       damage: 24,
-      range: 64,
-      detectRange: 260,
+      range: 88,
+      detectRange: 270,
       gold: 25,
       cells: 5,
       shielded: true,
@@ -207,8 +208,8 @@ window.DP_DATA = {
       hp: 65,
       speed: 98,
       damage: 18,
-      range: 140,
-      detectRange: 310,
+      range: 150,
+      detectRange: 320,
       gold: 22,
       cells: 4,
       shielded: false,
@@ -222,8 +223,8 @@ window.DP_DATA = {
       hp: 145,
       speed: 62,
       damage: 28,
-      range: 84,
-      detectRange: 290,
+      range: 108,
+      detectRange: 300,
       gold: 40,
       cells: 8,
       shielded: false,
@@ -231,60 +232,60 @@ window.DP_DATA = {
       flying: false,
       elite: true
     },
-    // 6. NEW: Goblin Sapper — Throws Bouncing Fire Bomb!
+    // 6. Goblin Sapper — Throws Bouncing Fire Bomb
     goblin: {
       id: 'goblin',
       name: 'Гоблин-Подрывник',
       hp: 48,
       speed: 78,
       damage: 18,
-      range: 210,
-      detectRange: 300,
+      range: 220,
+      detectRange: 310,
       gold: 18,
       cells: 3,
       shielded: false,
       ranged: true,
       flying: false
     },
-    // 7. NEW: Plague Rat — Low Frantic Floor Bite-Dash!
+    // 7. Plague Rat — Low Frantic Floor Bite-Dash
     rat: {
       id: 'rat',
       name: 'Чумная Крыса',
       hp: 36,
       speed: 88,
       damage: 12,
-      range: 115,
-      detectRange: 240,
+      range: 125,
+      detectRange: 250,
       gold: 10,
       cells: 2,
       shielded: false,
       ranged: false,
       flying: false
     },
-    // 8. NEW: Barbarian Berserker — Leaping Overhead Axe Cleave!
+    // 8. Barbarian Berserker — Leaping Overhead Axe Cleave
     barbarian: {
       id: 'barbarian',
       name: 'Варвар-Берсерк',
       hp: 125,
       speed: 72,
       damage: 26,
-      range: 120,
-      detectRange: 280,
+      range: 132,
+      detectRange: 290,
       gold: 30,
       cells: 6,
       shielded: false,
       ranged: false,
       flying: false
     },
-    // 9. NEW: Fallen Paladin — Melee Slash + Holy Shockwave Blade!
+    // 9. Fallen Paladin — Melee Slash + Holy Shockwave Blade
     paladin: {
       id: 'paladin',
       name: 'Падший Паладин',
       hp: 135,
       speed: 60,
       damage: 25,
-      range: 155,
-      detectRange: 290,
+      range: 165,
+      detectRange: 300,
       gold: 35,
       cells: 7,
       shielded: true,
@@ -299,7 +300,7 @@ window.DP_DATA = {
       hp: 480,
       speed: 100,
       damage: 30,
-      range: 96,
+      range: 126,
       detectRange: 620,
       gold: 160,
       cells: 30,
@@ -311,7 +312,7 @@ window.DP_DATA = {
       hp: 580,
       speed: 88,
       damage: 32,
-      range: 220,
+      range: 230,
       detectRange: 640,
       gold: 220,
       cells: 45,
@@ -323,7 +324,7 @@ window.DP_DATA = {
       hp: 680,
       speed: 138,
       damage: 34,
-      range: 190,
+      range: 200,
       detectRange: 660,
       gold: 300,
       cells: 65,
